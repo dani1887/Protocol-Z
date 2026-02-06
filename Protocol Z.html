@@ -1,0 +1,3367 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PHANTOM STRIKE v1.1</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            overflow: hidden;
+            background: #0a0a0a;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 100;
+            display: none;
+        }
+
+        .crosshair-line-h,
+        .crosshair-line-v {
+            position: absolute;
+            background: var(--crosshair-color, #ff00ff);
+            box-shadow: 0 0 10px var(--crosshair-color, #ff00ff);
+        }
+
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            color: #fff;
+            display: none;
+        }
+
+        #ping-display {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            font-size: 20px;
+            font-family: 'Orbitron', sans-serif;
+            color: #00ff00;
+            text-shadow: 0 0 10px #00ff00;
+            display: none;
+        }
+
+        #orb-prompt {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px 50px;
+            border: 3px solid #ffff00;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        #orb-prompt h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 32px;
+            color: #ffff00;
+            text-shadow: 0 0 20px #ffff00;
+            margin-bottom: 15px;
+        }
+
+        #orb-prompt p {
+            font-size: 20px;
+            color: #fff;
+            margin: 10px 0;
+        }
+
+        #abilities {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+        }
+
+        .ability {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f0f1e 100%);
+            border: 2px solid #00ffff;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        .ability.ready {
+            border-color: #00ff00;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.6);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .ability-icon {
+            font-size: 32px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        .ability-key {
+            position: absolute;
+            top: 5px;
+            right: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .ability-cooldown {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 0%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            transition: height 0.1s linear;
+        }
+
+        .ability-charges {
+            position: absolute;
+            top: 5px;
+            left: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #ffff00;
+            text-shadow: 0 0 5px #ffff00;
+        }
+
+        #ultimate {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #2e1a3e 0%, #1e0f2e 100%);
+            border: 3px solid #ff00ff;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.5);
+        }
+
+        #ultimate.ready {
+            border-color: #ffff00;
+            box-shadow: 0 0 50px rgba(255, 255, 0, 0.8);
+            animation: ultimatePulse 1s infinite;
+        }
+
+        @keyframes ultimatePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        #stats {
+            position: fixed;
+            top: 30px;
+            left: 30px;
+            font-size: 24px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+        }
+
+        #stats div {
+            margin: 10px 0;
+            padding: 8px 15px;
+            background: rgba(0, 0, 0, 0.6);
+            border-left: 4px solid #00ffff;
+            backdrop-filter: blur(10px);
+        }
+
+        #health {
+            position: fixed;
+            bottom: 150px;
+            left: 30px;
+            width: 300px;
+        }
+
+        #health-bar {
+            height: 30px;
+            background: linear-gradient(90deg, #ff0000 0%, #ff4444 100%);
+            border: 2px solid #fff;
+            border-radius: 6px;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+            transition: width 0.3s;
+        }
+
+        #health-text {
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 16px;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        #ultimate-progress {
+            position: fixed;
+            bottom: 150px;
+            right: 30px;
+            width: 250px;
+            text-align: center;
+        }
+
+        #ultimate-bar {
+            height: 25px;
+            background: linear-gradient(90deg, #ff00ff 0%, #ffff00 100%);
+            border: 2px solid #fff;
+            border-radius: 6px;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.6);
+            transition: width 0.3s;
+            margin-top: 5px;
+        }
+
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a0a2a 100%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .menu-overlay.active {
+            display: flex;
+        }
+
+        .menu-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 72px;
+            color: #ff00ff;
+            text-shadow: 0 0 40px #ff00ff, 0 0 80px #ff00ff;
+            margin-bottom: 20px;
+            animation: glow 2s infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 40px #ff00ff, 0 0 80px #ff00ff; }
+            to { text-shadow: 0 0 60px #ff00ff, 0 0 120px #ff00ff, 0 0 160px #ff00ff; }
+        }
+
+        .menu-subtitle {
+            font-size: 24px;
+            color: #00ffff;
+            margin-bottom: 50px;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .menu-btn {
+            padding: 15px 50px;
+            font-size: 28px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ff00ff 0%, #00ffff 100%);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.5);
+            transition: all 0.3s;
+            min-width: 300px;
+            pointer-events: all;
+        }
+
+        .menu-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 50px rgba(255, 0, 255, 0.8);
+        }
+
+        .menu-btn.secondary {
+            background: linear-gradient(135deg, #2a2a3e 0%, #1a1a2e 100%);
+            border: 2px solid #00ffff;
+        }
+
+        .settings-panel {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid #00ffff;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .setting-item {
+            margin: 25px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .setting-label {
+            font-size: 20px;
+            color: #00ffff;
+            font-weight: 700;
+        }
+
+        .setting-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            width: 200px;
+            cursor: pointer;
+        }
+
+        input[type="color"] {
+            width: 60px;
+            height: 40px;
+            border: 2px solid #00ffff;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        select {
+            padding: 8px 15px;
+            font-size: 16px;
+            background: #1a1a2e;
+            color: #fff;
+            border: 2px solid #00ffff;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: #333;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: #00ff00;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            background: #fff;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: left 0.3s;
+        }
+
+        .toggle-switch.active::after {
+            left: 32px;
+        }
+
+        .agent-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .agent-card {
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f0f1e 100%);
+            border: 3px solid #00ffff;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .agent-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 255, 255, 0.5);
+        }
+
+        .agent-card.selected {
+            border-color: #ff00ff;
+            box-shadow: 0 0 40px rgba(255, 0, 255, 0.8);
+        }
+
+        .agent-icon {
+            font-size: 64px;
+            margin-bottom: 10px;
+        }
+
+        .agent-name {
+            font-size: 24px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            color: #00ffff;
+            margin-bottom: 10px;
+        }
+
+        .agent-desc {
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 15px;
+        }
+
+        .agent-abilities {
+            text-align: left;
+            font-size: 12px;
+            color: #888;
+            line-height: 1.6;
+        }
+
+        .value-display {
+            color: #fff;
+            font-weight: 700;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .back-btn {
+            margin-top: 30px;
+        }
+
+        #patchNotesBtn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: rgba(255, 0, 255, 0.3);
+            border: 2px solid #ff00ff;
+            border-radius: 8px;
+            color: #ff00ff;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 1001;
+            pointer-events: all;
+            display: block;
+        }
+
+        #patchNotesBtn:hover {
+            background: rgba(255, 0, 255, 0.5);
+            transform: scale(1.05);
+        }
+
+        #patchNotesModal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        #patchNotesModal.active {
+            display: flex;
+        }
+
+        .patch-notes-content {
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f0f1e 100%);
+            border: 3px solid #ff00ff;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 700px;
+            max-height: 80vh;
+            overflow-y: auto;
+            color: #fff;
+        }
+
+        .patch-notes-content h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: #ff00ff;
+            text-shadow: 0 0 20px #ff00ff;
+            margin-bottom: 10px;
+            font-size: 36px;
+        }
+
+        .patch-notes-content h3 {
+            font-family: 'Orbitron', sans-serif;
+            color: #00ffff;
+            margin-top: 25px;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+
+        .patch-notes-content ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .patch-notes-content li {
+            padding: 8px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .patch-notes-content li:before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            color: #ff00ff;
+        }
+
+        .close-patch-notes {
+            margin-top: 30px;
+            padding: 12px 30px;
+            background: #ff00ff;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .close-patch-notes:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px #ff00ff;
+        }
+
+        .version-tag {
+            position: fixed;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 0, 255, 0.2);
+            border: 2px solid #ff00ff;
+            border-radius: 20px;
+            padding: 5px 20px;
+            color: #ff00ff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div class="version-tag">v1.1 - NEW AGENT!</div>
+
+    <!-- Patch Notes Button (only in menu) -->
+    <button id="patchNotesBtn" onclick="showPatchNotes()">📋 PATCH NOTES</button>
+
+    <!-- Patch Notes Modal -->
+    <div id="patchNotesModal">
+        <div class="patch-notes-content">
+            <h2>🔥 PATCH NOTES v1.1</h2>
+            <p style="color: #aaa; margin-bottom: 20px;">Bem-vindo à maior atualização do Phantom Strike!</p>
+            
+            <h3>🆕 Novo Agente: UNTITI</h3>
+            <ul>
+                <li><strong>Q - Fire Dash:</strong> Dash explosivo que deixa rastro de fogo (3x DANO!) (30s)</li>
+                <li><strong>E - Burning Bullets:</strong> Tiros incendiários mais rápidos e com mais dano por 10s (50s)</li>
+                <li><strong>E Durante Ultimate:</strong> Área de Fogo igual ao Bip! (40s)</li>
+                <li><strong>F - Flash Bang:</strong> 2 charges de bang que cegam zumbis por 3s - EXPLODEM ao acertar! (60s)</li>
+                <li><strong>R - Ultimate Predator:</strong> Vê todos os zumbis brilhando, movimento mais rápido, 1 revive e tiros VERMELHOS com dobro de dano! (80 kills)</li>
+            </ul>
+
+            <h3>⚡ Buffs & Melhorias</h3>
+            <ul>
+                <li><strong>Bip E Ability:</strong> Próximo tiro é ONE-HIT KILL instantâneo! (20s cooldown)</li>
+                <li><strong>Bip:</strong> Orbs podem ser coletadas olhando para elas - não precisa estar perto!</li>
+                <li><strong>Untiti E Durante Ultimate:</strong> Área de Fogo (a antiga do Bip)</li>
+                <li><strong>Untiti Ultimate:</strong> Tiros vermelhos com DOBRO de dano</li>
+                <li><strong>Fire Dash:</strong> Triplo de dano no rastro de fogo</li>
+                <li><strong>Flash Bang:</strong> Explode instantaneamente ao acertar zumbi</li>
+                <li><strong>🔫 Pistola Nova:</strong> Modelo completamente redesenhado com 30+ peças detalhadas!</li>
+            </ul>
+
+            <h3>🎮 Mudanças no Jogo</h3>
+            <ul>
+                <li><strong>PULO:</strong> Pressiona ESPAÇO para pular!</li>
+                <li><strong>Modo História:</strong> Cidade abandonada com boss épico!</li>
+                <li>Barras de vida aparecem em todos os zumbis</li>
+                <li>A partir da Wave 5: Zumbis FORTES com mais vida!</li>
+                <li>Colisão nos obstáculos - não podes mais atravessar!</li>
+                <li>Interface melhorada com indicadores visuais</li>
+            </ul>
+
+            <h3>🐛 Correções de Bugs</h3>
+            <ul>
+                <li>Invisibilidade do Bip agora funciona corretamente com indicador visual</li>
+                <li>Barras de vida não aparecem mais fora do mapa</li>
+                <li>Barras de vida são limpas corretamente ao sair do jogo</li>
+                <li>Obstáculos agora têm colisão para jogador e zumbis</li>
+                <li>Botão de patch notes corrigido e visível</li>
+            </ul>
+
+            <button class="close-patch-notes" onclick="closePatchNotes()">FECHAR</button>
+        </div>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="mainMenu" class="menu-overlay active">
+        <h1 class="menu-title">PHANTOM STRIKE</h1>
+        <h2 class="menu-subtitle">Survive the zombie horde</h2>
+        <div class="menu-buttons">
+            <button class="menu-btn" onclick="showAgents()">AGENTS</button>
+            <button class="menu-btn" onclick="showGameModeSelect()">PLAY</button>
+            <button class="menu-btn" onclick="showSettings('main')">SETTINGS</button>
+        </div>
+    </div>
+
+    <!-- Game Mode Selection -->
+    <div id="gameModeMenu" class="menu-overlay">
+        <h1 class="menu-title">SELECT MODE</h1>
+        <div class="menu-buttons">
+            <button class="menu-btn" onclick="selectGameMode('sandbox')">
+                <div style="font-size: 48px; margin-bottom: 10px;">🎮</div>
+                SANDBOX
+                <div style="font-size: 16px; margin-top: 10px; opacity: 0.7;">Endless waves, unlimited fun</div>
+            </button>
+            <button class="menu-btn" onclick="selectGameMode('story')">
+                <div style="font-size: 48px; margin-bottom: 10px;">📖</div>
+                STORY MODE
+                <div style="font-size: 16px; margin-top: 10px; opacity: 0.7;">Complete missions, earn rewards</div>
+            </button>
+            <button class="menu-btn secondary" onclick="closeGameModeSelect()">BACK</button>
+        </div>
+    </div>
+
+    <!-- Story Mode Chapter Selection -->
+    <div id="storyChaptersMenu" class="menu-overlay">
+        <h1 class="menu-title">STORY MODE</h1>
+        <h2 class="menu-subtitle">Chapter 1: The Beginning</h2>
+        <div class="settings-panel">
+            <div style="display: flex; flex-direction: column; gap: 20px; margin-top: 30px;">
+                <div class="story-level" onclick="startStoryLevel(1)">
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 20px; background: linear-gradient(135deg, #1a1a2e 0%, #0f0f1e 100%); border: 3px solid #00ffff; border-radius: 15px; cursor: pointer; transition: all 0.3s;">
+                        <div>
+                            <h3 style="font-family: 'Orbitron'; font-size: 28px; color: #00ffff; margin-bottom: 10px;">Phase 1</h3>
+                            <p style="color: #aaa;">10 Waves - Boss Battle</p>
+                            <p style="color: #ffff00; margin-top: 10px;">Reward: <span style="color: #ff00ff;">500 RP</span></p>
+                        </div>
+                        <div style="font-size: 64px;">🎯</div>
+                    </div>
+                </div>
+                <div class="story-level locked" style="opacity: 0.4; cursor: not-allowed;">
+                    <div style="padding: 20px; background: linear-gradient(135deg, #1a1a2e 0%, #0f0f1e 100%); border: 3px solid #555; border-radius: 15px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <h3 style="font-family: 'Orbitron'; font-size: 28px; color: #555; margin-bottom: 10px;">Phase 2</h3>
+                                <p style="color: #666;">🔒 Complete Phase 1 to unlock</p>
+                            </div>
+                            <div style="font-size: 64px;">🔒</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button class="menu-btn back-btn" onclick="closeStoryChapters()">BACK</button>
+        </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="pauseMenu" class="menu-overlay">
+        <h1 class="menu-title">PAUSED</h1>
+        <div class="menu-buttons">
+            <button class="menu-btn" onclick="resumeGame()">RESUME</button>
+            <button class="menu-btn" onclick="showAgents('pause')">AGENTS</button>
+            <button class="menu-btn" onclick="showSettings('pause')">SETTINGS</button>
+            <button class="menu-btn secondary" onclick="quitToMenu()">QUIT TO MENU</button>
+        </div>
+    </div>
+
+    <!-- Agents Menu -->
+    <div id="agentsMenu" class="menu-overlay">
+        <h1 class="menu-title">AGENTS</h1>
+        <div class="settings-panel">
+            <div class="agent-grid">
+                <div class="agent-card selected" onclick="selectAgent('bip')" data-agent="bip">
+                    <div class="agent-icon">🤖</div>
+                    <div class="agent-name">BIP</div>
+                    <div class="agent-desc">Fast and agile fighter</div>
+                    <div class="agent-abilities">
+                        Q: Dash<br>
+                        E: One-Shot Kill (20s)<br>
+                        F: Invisibility<br>
+                        R: Purple Form (100 kills)
+                    </div>
+                </div>
+                <div class="agent-card" onclick="selectAgent('untiti')" data-agent="untiti">
+                    <div class="agent-icon">🔥</div>
+                    <div class="agent-name">UNTITI</div>
+                    <div class="agent-desc">Pyro master of destruction</div>
+                    <div class="agent-abilities">
+                        Q: Fire Dash (3x DMG!)<br>
+                        E: Burning Bullets<br>
+                        E (Ult): Fire Zone<br>
+                        F: Flash Bang (x2)<br>
+                        R: Predator Vision (80 kills)
+                    </div>
+                </div>
+            </div>
+            <button class="menu-btn back-btn" onclick="closeAgents()">BACK</button>
+        </div>
+    </div>
+
+    <!-- Settings Menu -->
+    <div id="settingsMenu" class="menu-overlay">
+        <h1 class="menu-title">SETTINGS</h1>
+        <div class="settings-panel">
+            <div class="setting-item">
+                <span class="setting-label">Language</span>
+                <select id="languageSelect" onchange="changeLanguage(this.value)">
+                    <option value="en">English</option>
+                    <option value="pt">Português</option>
+                </select>
+            </div>
+
+            <div class="setting-item">
+                <span class="setting-label">Sensitivity</span>
+                <div class="setting-control">
+                    <input type="range" id="sensitivitySlider" min="0.1" max="2" step="0.1" value="1" 
+                           oninput="updateSensitivity(this.value)">
+                    <span class="value-display" id="sensitivityValue">1.0</span>
+                </div>
+            </div>
+
+            <div class="setting-item">
+                <span class="setting-label">Crosshair Color</span>
+                <input type="color" id="crosshairColor" value="#ff00ff" onchange="updateCrosshairColor(this.value)">
+            </div>
+
+            <div class="setting-item">
+                <span class="setting-label">Crosshair Size</span>
+                <div class="setting-control">
+                    <input type="range" id="crosshairSize" min="10" max="40" step="2" value="20" 
+                           oninput="updateCrosshairSize(this.value)">
+                    <span class="value-display" id="crosshairSizeValue">20</span>
+                </div>
+            </div>
+
+            <div class="setting-item">
+                <span class="setting-label">Show Ping</span>
+                <div class="toggle-switch" id="pingToggle" onclick="togglePing()"></div>
+            </div>
+
+            <div class="setting-item">
+                <span class="setting-label">FPS Limit</span>
+                <select id="fpsLimit" onchange="updateFPSLimit(this.value)">
+                    <option value="0">Unlimited</option>
+                    <option value="30">30 FPS</option>
+                    <option value="60" selected>60 FPS</option>
+                    <option value="120">120 FPS</option>
+                    <option value="144">144 FPS</option>
+                </select>
+            </div>
+
+            <button class="menu-btn back-btn" onclick="closeSettings()">BACK</button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="crosshair">
+        <div class="crosshair-line-h"></div>
+        <div class="crosshair-line-v"></div>
+    </div>
+
+    <div id="ping-display">PING: <span id="pingValue">0</span>ms</div>
+
+    <!-- Orb Collection Prompt for Bip -->
+    <div id="orb-prompt">
+        <h3>⭐ COLLECT ORB</h3>
+        <p><strong style="color: #00ff00;">Z</strong> - Heal/Shield (+30)</p>
+        <p><strong style="color: #ffff00;">X</strong> - Speed Boost</p>
+    </div>
+    
+    <div id="hud">
+        <div id="stats">
+            <div>KILLS: <span id="killCount">0</span></div>
+            <div>WAVE: <span id="waveCount">1</span></div>
+        </div>
+
+        <div id="health">
+            <div style="position: relative;">
+                <div id="health-bar" style="width: 100%;"></div>
+                <div id="shield-bar" style="position: absolute; top: 0; left: 0; height: 30px; background: linear-gradient(90deg, #00ffff 0%, #0088ff 100%); border-radius: 6px; width: 0%; transition: width 0.3s;"></div>
+                <div id="health-text">HP: <span id="healthValue">100</span>/100 <span id="shieldValue" style="color: #00ffff;"></span></div>
+            </div>
+        </div>
+
+        <div id="ultimate-progress">
+            <div id="ultimate-text">ULTIMATE: <span id="ultValue">0</span>/<span id="ultRequired">100</span></div>
+            <div style="position: relative; background: rgba(0,0,0,0.6); border-radius: 6px;">
+                <div id="ultimate-bar" style="width: 0%;"></div>
+            </div>
+        </div>
+
+        <div id="abilities">
+            <div class="ability ready" id="ability1">
+                <span class="ability-key">Q</span>
+                <div class="ability-icon" style="color: #00ffff;">➤</div>
+                <div class="ability-cooldown"><span class="cooldown-time"></span></div>
+            </div>
+            <div class="ability ready" id="ability2">
+                <span class="ability-key">E</span>
+                <div class="ability-icon" style="color: #ff4400;">🔥</div>
+                <div class="ability-cooldown"><span class="cooldown-time"></span></div>
+            </div>
+            <div class="ability ready" id="ability3">
+                <span class="ability-key">F</span>
+                <div class="ability-icon" style="color: #aaaaff;">👻</div>
+                <div class="ability-cooldown"><span class="cooldown-time"></span></div>
+            </div>
+            <div class="ability" id="ultimate">
+                <span class="ability-key">R</span>
+                <div class="ability-icon" style="color: #ff00ff; font-size: 40px;">⚡</div>
+                <div class="ability-cooldown" style="height: 100%;"><span class="cooldown-time"></span></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Patch Notes Functions
+        function showPatchNotes() {
+            document.getElementById('patchNotesModal').classList.add('active');
+        }
+
+        function closePatchNotes() {
+            document.getElementById('patchNotesModal').classList.remove('active');
+        }
+
+        // Settings
+        const settings = {
+            language: 'pt',
+            sensitivity: 1.0,
+            crosshairColor: '#ff00ff',
+            crosshairSize: 20,
+            showPing: false,
+            fpsLimit: 60,
+            selectedAgent: 'bip',
+            radiantPoints: 0,
+            completedLevels: []
+        };
+
+        // Game mode state
+        let gameMode = 'sandbox'; // 'sandbox' or 'story'
+        let currentStoryLevel = null;
+
+        // Story Mode Wave Configurations
+        const storyLevels = {
+            1: {
+                name: "Phase 1",
+                maxWaves: 10,
+                reward: 500,
+                waves: [
+                    { normal: 5, strong: 0 },      // Wave 1
+                    { normal: 8, strong: 0 },      // Wave 2
+                    { normal: 10, strong: 0 },     // Wave 3
+                    { normal: 10, strong: 2 },     // Wave 4
+                    { normal: 10, strong: 4 },     // Wave 5
+                    { normal: 30, strong: 0 },     // Wave 6
+                    { normal: 0, strong: 10 },     // Wave 7
+                    { normal: 15, strong: 15 },    // Wave 8
+                    { normal: 0, strong: 30 },     // Wave 9
+                    { boss: true }                 // Wave 10
+                ]
+            }
+        };
+
+        function loadSettings() {
+            const saved = localStorage.getItem('phantomStrikeSettings');
+            if (saved) {
+                Object.assign(settings, JSON.parse(saved));
+                applySettings();
+            }
+        }
+
+        function saveSettings() {
+            localStorage.setItem('phantomStrikeSettings', JSON.stringify(settings));
+        }
+
+        function applySettings() {
+            document.getElementById('languageSelect').value = settings.language;
+            document.getElementById('sensitivitySlider').value = settings.sensitivity;
+            document.getElementById('sensitivityValue').textContent = settings.sensitivity.toFixed(1);
+            document.getElementById('crosshairColor').value = settings.crosshairColor;
+            document.getElementById('crosshairSize').value = settings.crosshairSize;
+            document.getElementById('crosshairSizeValue').textContent = settings.crosshairSize;
+            document.getElementById('fpsLimit').value = settings.fpsLimit;
+            
+            if (settings.showPing) {
+                document.getElementById('pingToggle').classList.add('active');
+                document.getElementById('ping-display').style.display = 'block';
+            }
+            
+            updateCrosshairColor(settings.crosshairColor);
+            updateCrosshairSize(settings.crosshairSize);
+        }
+
+        function changeLanguage(lang) {
+            settings.language = lang;
+            saveSettings();
+        }
+
+        function updateSensitivity(value) {
+            settings.sensitivity = parseFloat(value);
+            document.getElementById('sensitivityValue').textContent = value;
+            config.sensitivity = 0.002 * settings.sensitivity;
+            saveSettings();
+        }
+
+        function updateCrosshairColor(color) {
+            settings.crosshairColor = color;
+            document.documentElement.style.setProperty('--crosshair-color', color);
+            saveSettings();
+        }
+
+        function updateCrosshairSize(size) {
+            settings.crosshairSize = parseInt(size);
+            document.getElementById('crosshairSizeValue').textContent = size;
+            
+            const crosshair = document.getElementById('crosshair');
+            const lines = crosshair.querySelectorAll('.crosshair-line-h, .crosshair-line-v');
+            
+            crosshair.style.width = size + 'px';
+            crosshair.style.height = size + 'px';
+            
+            lines[0].style.width = size + 'px';
+            lines[0].style.height = '2px';
+            lines[0].style.top = (size / 2 - 1) + 'px';
+            
+            lines[1].style.width = '2px';
+            lines[1].style.height = size + 'px';
+            lines[1].style.left = (size / 2 - 1) + 'px';
+            
+            saveSettings();
+        }
+
+        function togglePing() {
+            settings.showPing = !settings.showPing;
+            document.getElementById('pingToggle').classList.toggle('active');
+            document.getElementById('ping-display').style.display = settings.showPing ? 'block' : 'none';
+            saveSettings();
+        }
+
+        function updateFPSLimit(value) {
+            settings.fpsLimit = parseInt(value);
+            saveSettings();
+        }
+
+        function selectAgent(agent) {
+            settings.selectedAgent = agent;
+            saveSettings();
+            
+            document.querySelectorAll('.agent-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.querySelector(`[data-agent="${agent}"]`).classList.add('selected');
+        }
+
+        // Menu Navigation
+        let previousMenu = 'main';
+
+        function showGameModeSelect() {
+            document.getElementById('mainMenu').classList.remove('active');
+            document.getElementById('gameModeMenu').classList.add('active');
+            document.getElementById('patchNotesBtn').style.display = 'none';
+        }
+
+        function closeGameModeSelect() {
+            document.getElementById('gameModeMenu').classList.remove('active');
+            document.getElementById('mainMenu').classList.add('active');
+            document.getElementById('patchNotesBtn').style.display = 'block';
+        }
+
+        function selectGameMode(mode) {
+            gameMode = mode;
+            if (mode === 'sandbox') {
+                document.getElementById('gameModeMenu').classList.remove('active');
+                startGame();
+            } else if (mode === 'story') {
+                document.getElementById('gameModeMenu').classList.remove('active');
+                document.getElementById('storyChaptersMenu').classList.add('active');
+            }
+        }
+
+        function closeStoryChapters() {
+            document.getElementById('storyChaptersMenu').classList.remove('active');
+            document.getElementById('gameModeMenu').classList.add('active');
+        }
+
+        function startStoryLevel(level) {
+            currentStoryLevel = level;
+            gameMode = 'story';
+            document.getElementById('storyChaptersMenu').classList.remove('active');
+            startGame();
+        }
+
+        function showAgents(from = 'main') {
+            previousMenu = from;
+            document.getElementById(from === 'main' ? 'mainMenu' : 'pauseMenu').classList.remove('active');
+            document.getElementById('agentsMenu').classList.add('active');
+        }
+
+        function closeAgents() {
+            document.getElementById('agentsMenu').classList.remove('active');
+            document.getElementById(previousMenu === 'main' ? 'mainMenu' : 'pauseMenu').classList.add('active');
+        }
+
+        function showSettings(from = 'main') {
+            previousMenu = from;
+            document.getElementById(from === 'main' ? 'mainMenu' : 'pauseMenu').classList.remove('active');
+            document.getElementById('settingsMenu').classList.add('active');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsMenu').classList.remove('active');
+            document.getElementById(previousMenu === 'main' ? 'mainMenu' : 'pauseMenu').classList.add('active');
+        }
+
+        function pauseGame() {
+            if (!gameRunning || gamePaused) return;
+            gamePaused = true;
+            document.exitPointerLock();
+            document.getElementById('pauseMenu').classList.add('active');
+        }
+
+        function resumeGame() {
+            gamePaused = false;
+            document.getElementById('pauseMenu').classList.remove('active');
+            setTimeout(() => {
+                document.body.requestPointerLock();
+            }, 100);
+        }
+
+        function quitToMenu() {
+            gamePaused = false;
+            gameRunning = false;
+            document.exitPointerLock();
+            
+            // Reset game state
+            gameState.score = 0;
+            gameState.wave = 1;
+            gameState.health = config.playerMaxHealth;
+            gameState.shield = 0;
+            gameState.ultimatePoints = 0;
+            gameState.lastDamageTime = 0;
+            gameState.hasRevived = false;
+            gameState.nextShotOneHit = false;
+            
+            // Clear scene and health bars
+            zombies.forEach(z => { 
+                scene.remove(z); 
+                if(z.healthBarContainer) z.healthBarContainer.remove();
+                if(z.fireParticle) scene.remove(z.fireParticle);
+                if(z.nameTag) z.nameTag.remove();
+            });
+            bullets.forEach(b => scene.remove(b));
+            fireAreas.forEach(f => { scene.remove(f); if(f.light) scene.remove(f.light); });
+            gameState.orbs.forEach(o => { scene.remove(o); if(o.light) scene.remove(o.light); });
+            
+            // Clear fire tornados
+            if (window.fireTornados) {
+                window.fireTornados.forEach(t => {
+                    scene.remove(t);
+                    if (t.light) scene.remove(t.light);
+                });
+                window.fireTornados = [];
+            }
+            
+            // Clear any remaining health bars in DOM
+            document.querySelectorAll('div[style*="position: absolute"][style*="width: 60px"]').forEach(el => el.remove());
+            
+            zombies = [];
+            bullets = [];
+            fireAreas = [];
+            gameState.orbs = [];
+            
+            document.getElementById('pauseMenu').classList.remove('active');
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('crosshair').style.display = 'none';
+            document.getElementById('orb-prompt').style.display = 'none';
+            document.getElementById('mainMenu').classList.add('active');
+            document.getElementById('patchNotesBtn').style.display = 'block';
+        }
+
+        // Game variables
+        let scene, camera, renderer, weapon;
+        let zombies = [];
+        let bullets = [];
+        let fireAreas = [];
+        let obstacles = []; // Track obstacles for collision
+        let keys = {};
+        let yaw = 0;
+        let pitch = 0;
+        let isPointerLocked = false;
+        let gameRunning = false;
+        let gamePaused = false;
+
+        // Agent Configurations
+        const agentConfigs = {
+            bip: {
+                ultimateKills: 100,
+                abilities: {
+                    dash: { type: 'dash', cooldown: 30000 },
+                    fire: { type: 'oneShot', cooldown: 20000 },
+                    invisibility: { type: 'invisibility', cooldown: 10000 },
+                    ultimate: { type: 'purpleForm', duration: 60000 }
+                }
+            },
+            untiti: {
+                ultimateKills: 80,
+                abilities: {
+                    dash: { type: 'fireDash', cooldown: 30000 },
+                    fire: { type: 'burningBullets', cooldown: 50000 },
+                    flash: { type: 'flashBang', cooldown: 60000, charges: 2 },
+                    ultimate: { type: 'predatorVision', duration: 60000 }
+                }
+            }
+        };
+
+        // Config
+        const config = {
+            playerSpeed: 0.15,
+            sensitivity: 0.002,
+            bulletSpeed: 2,
+            zombieSpeed: 0.08,
+            zombieHealth: 100,
+            strongZombieHealth: 200,
+            playerMaxHealth: 100,
+            fireRate: 200,
+            ultimateFireRate: 100,
+            burningBulletsFireRate: 120,
+            jumpForce: 0.3,
+            gravity: 0.015,
+            abilities: {
+                dash: { duration: 500, speed: 1.5 },
+                fireDash: { duration: 500, speed: 1.5 },
+                fireZone: { duration: 5000, damage: 10, radius: 10 },
+                burningBullets: { duration: 10000, damageMultiplier: 1.5 },
+                invisibility: { duration: 3000, speedMultiplier: 1.5 },
+                flashBang: { duration: 3000 },
+                purpleForm: { speedMultiplier: 1.3 },
+                predatorVision: { speedMultiplier: 1.3 }
+            }
+        };
+
+        // Game State
+        const gameState = {
+            score: 0,
+            wave: 1,
+            health: config.playerMaxHealth,
+            shield: 0,
+            maxShield: 50,
+            ultimatePoints: 0,
+            isUltimateActive: false,
+            isInvisible: false,
+            isBurningBullets: false,
+            abilities: {
+                dash: { ready: true, cooldownEnd: 0 },
+                fire: { ready: true, cooldownEnd: 0, activeEnd: 0 },
+                invisibility: { ready: true, cooldownEnd: 0, activeEnd: 0 },
+                flash: { ready: true, cooldownEnd: 0, charges: 2, maxCharges: 2 },
+                ultimate: { ready: false, activeEnd: 0 }
+            },
+            lastShot: 0,
+            orbs: [],
+            isInvulnerable: false,
+            isMoving: false,
+            lastDamageTime: 0,
+            healthRegenRate: 2,
+            healthRegenDelay: 3000,
+            flashInHand: false,
+            hasRevived: false,
+            lookingAtOrb: null,
+            nextShotOneHit: false,
+            isJumping: false,
+            verticalVelocity: 0,
+            isOnGround: true
+        };
+
+        // FPS tracking
+        let lastFrameTime = 0;
+        let frameCount = 0;
+        let fps = 60;
+        let ping = 0;
+
+        function startGame() {
+            document.getElementById('mainMenu').classList.remove('active');
+            document.getElementById('patchNotesBtn').style.display = 'none';
+            document.getElementById('hud').style.display = 'block';
+            document.getElementById('crosshair').style.display = 'block';
+            
+            // Update ultimate requirement based on agent
+            const agentConfig = agentConfigs[settings.selectedAgent];
+            document.getElementById('ultRequired').textContent = agentConfig.ultimateKills;
+            
+            // Update ability icons based on agent
+            updateAbilityIcons();
+            
+            // Always recreate scene for different modes (city vs sandbox)
+            if (scene) {
+                // Clear old scene
+                while(scene.children.length > 0) { 
+                    scene.remove(scene.children[0]); 
+                }
+                obstacles = [];
+            }
+            
+            initThreeJS();
+            setupControls();
+            
+            gameRunning = true;
+            gamePaused = false;
+            
+            // Reset game
+            gameState.score = 0;
+            gameState.wave = 1;
+            gameState.health = config.playerMaxHealth;
+            gameState.shield = 0;
+            gameState.ultimatePoints = 0;
+            gameState.lastDamageTime = 0;
+            gameState.hasRevived = false;
+            gameState.flashInHand = false;
+            gameState.nextShotOneHit = false;
+            
+            // Reset abilities based on agent
+            if (settings.selectedAgent === 'untiti') {
+                gameState.abilities.flash.charges = 2;
+            }
+            
+            camera.position.set(0, 1.6, 0);
+            
+            spawnWave();
+            animate();
+            
+            setTimeout(() => {
+                document.body.requestPointerLock();
+            }, 100);
+        }
+
+        function updateAbilityIcons() {
+            const agent = settings.selectedAgent;
+            
+            if (agent === 'bip') {
+                document.querySelector('#ability1 .ability-icon').textContent = '➤';
+                document.querySelector('#ability1 .ability-icon').style.color = '#00ffff';
+                document.querySelector('#ability2 .ability-icon').textContent = '💀';
+                document.querySelector('#ability2 .ability-icon').style.color = '#ff00ff';
+                document.querySelector('#ability3 .ability-icon').textContent = '👻';
+                document.querySelector('#ability3 .ability-icon').style.color = '#aaaaff';
+                document.querySelector('#ability3 .ability-charges')?.remove();
+            } else if (agent === 'untiti') {
+                document.querySelector('#ability1 .ability-icon').textContent = '🔥';
+                document.querySelector('#ability1 .ability-icon').style.color = '#ff4400';
+                document.querySelector('#ability2 .ability-icon').textContent = '💥';
+                document.querySelector('#ability2 .ability-icon').style.color = '#ff8800';
+                document.querySelector('#ability3 .ability-icon').textContent = '💣';
+                document.querySelector('#ability3 .ability-icon').style.color = '#ffff00';
+                
+                // Add charges display
+                if (!document.querySelector('#ability3 .ability-charges')) {
+                    const chargesDiv = document.createElement('div');
+                    chargesDiv.className = 'ability-charges';
+                    chargesDiv.textContent = '2';
+                    document.getElementById('ability3').appendChild(chargesDiv);
+                }
+            }
+        }
+
+        function initThreeJS() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x000000, 10, 100);
+            
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.y = 1.6;
+            
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: document.getElementById('gameCanvas'), 
+                antialias: true 
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x404060, 0.4);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            dirLight.position.set(10, 20, 10);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            // Ground
+            const groundGeometry = new THREE.PlaneGeometry(200, 200);
+            const groundColor = gameMode === 'story' ? 0x2a2a2a : 0x1a1a2e; // Asphalt vs dark
+            const groundMaterial = new THREE.MeshStandardMaterial({ 
+                color: groundColor,
+                roughness: 0.8
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            const gridColor = gameMode === 'story' ? 0x3a3a3a : 0x003333; // Lighter grid for city
+            const gridHelper = new THREE.GridHelper(200, 40, gridColor, gridColor);
+            gridHelper.position.y = 0.01;
+            scene.add(gridHelper);
+
+            createObstacles();
+            createWeapon();
+        }
+
+        function createWeapon() {
+            weapon = new THREE.Group();
+            
+            // Main body (slide)
+            const slideGeometry = new THREE.BoxGeometry(0.15, 0.25, 0.8);
+            const slideMateria = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.8, roughness: 0.2 });
+            const slide = new THREE.Mesh(slideGeometry, slideMateria);
+            slide.position.set(0, 0.1, 0);
+            weapon.add(slide);
+            
+            // Top rail
+            const railGeometry = new THREE.BoxGeometry(0.08, 0.05, 0.6);
+            const railMaterial = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, metalness: 0.9, roughness: 0.1 });
+            const rail = new THREE.Mesh(railGeometry, railMaterial);
+            rail.position.set(0, 0.235, -0.05);
+            weapon.add(rail);
+            
+            // Front sight
+            const frontSightGeometry = new THREE.BoxGeometry(0.04, 0.08, 0.04);
+            const sightMaterial = new THREE.MeshStandardMaterial({ color: 0x00ff00, emissive: 0x00ff00, emissiveIntensity: 0.5 });
+            const frontSight = new THREE.Mesh(frontSightGeometry, sightMaterial);
+            frontSight.position.set(0, 0.28, 0.35);
+            weapon.add(frontSight);
+            
+            // Rear sight
+            const rearSightGeometry = new THREE.BoxGeometry(0.06, 0.06, 0.03);
+            const rearSight = new THREE.Mesh(rearSightGeometry, railMaterial);
+            rearSight.position.set(0, 0.27, -0.3);
+            weapon.add(rearSight);
+            
+            // Barrel (inside slide)
+            const barrelGeometry = new THREE.CylinderGeometry(0.04, 0.04, 0.7);
+            const barrelMaterial = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.9, roughness: 0.3 });
+            const barrel = new THREE.Mesh(barrelGeometry, barrelMaterial);
+            barrel.rotation.z = Math.PI / 2;
+            barrel.position.set(0.35, 0.05, 0);
+            weapon.add(barrel);
+            
+            // Barrel tip
+            const barrelTipGeometry = new THREE.CylinderGeometry(0.05, 0.04, 0.08);
+            const barrelTip = new THREE.Mesh(barrelTipGeometry, barrelMaterial);
+            barrelTip.rotation.z = Math.PI / 2;
+            barrelTip.position.set(0.74, 0.05, 0);
+            weapon.add(barrelTip);
+            
+            // Frame/grip
+            const frameGeometry = new THREE.BoxGeometry(0.12, 0.35, 0.5);
+            const frameMaterial = new THREE.MeshStandardMaterial({ color: 0x2a2a3e, metalness: 0.3, roughness: 0.7 });
+            const frame = new THREE.Mesh(frameGeometry, frameMaterial);
+            frame.position.set(0, -0.1, -0.1);
+            weapon.add(frame);
+            
+            // Grip texture (side panels)
+            for (let i = 0; i < 8; i++) {
+                const gripLineGeometry = new THREE.BoxGeometry(0.13, 0.02, 0.08);
+                const gripLineMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a2e });
+                const gripLine = new THREE.Mesh(gripLineGeometry, gripLineMaterial);
+                gripLine.position.set(0, -0.25 + i * 0.04, -0.1);
+                weapon.add(gripLine);
+            }
+            
+            // Trigger
+            const triggerGeometry = new THREE.BoxGeometry(0.03, 0.08, 0.06);
+            const triggerMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.8, roughness: 0.2 });
+            const trigger = new THREE.Mesh(triggerGeometry, triggerMaterial);
+            trigger.position.set(0, -0.05, 0.05);
+            weapon.add(trigger);
+            weapon.trigger = trigger; // Save reference for animation
+            
+            // Trigger guard
+            const guardGeometry = new THREE.TorusGeometry(0.08, 0.015, 8, 16, Math.PI);
+            const guardMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.8, roughness: 0.2 });
+            const guard = new THREE.Mesh(guardGeometry, guardMaterial);
+            guard.rotation.x = Math.PI / 2;
+            guard.position.set(0, -0.05, 0.08);
+            weapon.add(guard);
+            
+            // Magazine
+            const magGeometry = new THREE.BoxGeometry(0.1, 0.3, 0.15);
+            const magMaterial = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, metalness: 0.7, roughness: 0.3 });
+            const magazine = new THREE.Mesh(magGeometry, magMaterial);
+            magazine.position.set(0, -0.3, -0.05);
+            weapon.add(magazine);
+            
+            // Magazine base plate
+            const magBaseGeometry = new THREE.BoxGeometry(0.11, 0.04, 0.16);
+            const magBase = new THREE.Mesh(magBaseGeometry, railMaterial);
+            magBase.position.set(0, -0.46, -0.05);
+            weapon.add(magBase);
+            
+            // Slide serrations (front)
+            for (let i = 0; i < 5; i++) {
+                const serrationGeometry = new THREE.BoxGeometry(0.16, 0.02, 0.03);
+                const serrationMaterial = new THREE.MeshStandardMaterial({ color: 0x0a0a0a });
+                const serration = new THREE.Mesh(serrationGeometry, serrationMaterial);
+                serration.position.set(0, 0.15, 0.2 + i * 0.04);
+                weapon.add(serration);
+            }
+            
+            // Slide serrations (rear)
+            for (let i = 0; i < 4; i++) {
+                const serrationGeometry = new THREE.BoxGeometry(0.16, 0.02, 0.03);
+                const serrationMaterial = new THREE.MeshStandardMaterial({ color: 0x0a0a0a });
+                const serration = new THREE.Mesh(serrationGeometry, serrationMaterial);
+                serration.position.set(0, 0.15, -0.35 - i * 0.04);
+                weapon.add(serration);
+            }
+            
+            // Ejection port
+            const portGeometry = new THREE.BoxGeometry(0.08, 0.1, 0.15);
+            const portMaterial = new THREE.MeshStandardMaterial({ color: 0x0a0a0a });
+            const port = new THREE.Mesh(portGeometry, portMaterial);
+            port.position.set(0.08, 0.08, -0.1);
+            weapon.add(port);
+            
+            // Slide release
+            const releaseGeometry = new THREE.BoxGeometry(0.02, 0.04, 0.06);
+            const release = new THREE.Mesh(releaseGeometry, railMaterial);
+            release.position.set(-0.07, 0, 0.1);
+            weapon.add(release);
+            
+            // Takedown lever
+            const leverGeometry = new THREE.BoxGeometry(0.02, 0.03, 0.05);
+            const lever = new THREE.Mesh(leverGeometry, railMaterial);
+            lever.position.set(-0.07, -0.05, 0);
+            weapon.add(lever);
+            
+            // Accessory rail (under barrel)
+            const accRailGeometry = new THREE.BoxGeometry(0.06, 0.03, 0.3);
+            const accRail = new THREE.Mesh(accRailGeometry, railMaterial);
+            accRail.position.set(0, -0.03, 0.15);
+            weapon.add(accRail);
+            
+            // Rail sections
+            for (let i = 0; i < 6; i++) {
+                const railSectionGeometry = new THREE.BoxGeometry(0.065, 0.02, 0.02);
+                const railSection = new THREE.Mesh(railSectionGeometry, new THREE.MeshStandardMaterial({ color: 0x0a0a0a }));
+                railSection.position.set(0, -0.042, 0.05 + i * 0.05);
+                weapon.add(railSection);
+            }
+            
+            // Muzzle brake
+            const brakeGeometry = new THREE.CylinderGeometry(0.06, 0.055, 0.1);
+            const brakeMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.9, roughness: 0.1 });
+            const brake = new THREE.Mesh(brakeGeometry, brakeMaterial);
+            brake.rotation.z = Math.PI / 2;
+            brake.position.set(0.82, 0.05, 0);
+            weapon.add(brake);
+            
+            // Brake ports
+            for (let i = 0; i < 4; i++) {
+                const angle = (Math.PI * 2 / 4) * i;
+                const portHoleGeometry = new THREE.BoxGeometry(0.02, 0.03, 0.08);
+                const portHole = new THREE.Mesh(portHoleGeometry, new THREE.MeshStandardMaterial({ color: 0x0a0a0a }));
+                portHole.position.set(0.82 + Math.cos(angle) * 0.05, 0.05 + Math.sin(angle) * 0.05, 0);
+                weapon.add(portHole);
+            }
+            
+            // Save slide reference for recoil animation
+            weapon.slide = slide;
+            
+            weapon.position.set(0.3, -0.3, -0.5);
+            weapon.rotation.y = -0.1;
+            
+            camera.add(weapon);
+            scene.add(camera);
+        }
+
+        function animateWeaponShoot() {
+            if (!weapon) return;
+            
+            const originalZ = weapon.position.z;
+            const originalSlideZ = weapon.slide ? weapon.slide.position.z : 0;
+            const originalTriggerZ = weapon.trigger ? weapon.trigger.position.z : 0;
+            
+            // Recoil
+            weapon.position.z -= 0.1;
+            
+            // Slide moves back
+            if (weapon.slide) {
+                weapon.slide.position.z -= 0.15;
+            }
+            
+            // Trigger pulls back
+            if (weapon.trigger) {
+                weapon.trigger.position.z -= 0.02;
+            }
+            
+            setTimeout(() => {
+                weapon.position.z = originalZ;
+                if (weapon.slide) weapon.slide.position.z = originalSlideZ;
+                if (weapon.trigger) weapon.trigger.position.z = originalTriggerZ;
+            }, 100);
+        }
+
+        function createObstacles() {
+            if (gameMode === 'story') {
+                createCityMap();
+            } else {
+                createSandboxMap();
+            }
+        }
+
+        function createSandboxMap() {
+            const obstacleGeometry = new THREE.BoxGeometry(4, 3, 4);
+            const obstacleMaterial = new THREE.MeshStandardMaterial({ color: 0x2a2a3e });
+            
+            for (let i = 0; i < 15; i++) {
+                const obstacle = new THREE.Mesh(obstacleGeometry, obstacleMaterial);
+                obstacle.position.set(
+                    Math.random() * 80 - 40,
+                    1.5,
+                    Math.random() * 80 - 40
+                );
+                obstacle.castShadow = true;
+                obstacle.receiveShadow = true;
+                
+                obstacle.userData.isObstacle = true;
+                obstacle.userData.width = 4;
+                obstacle.userData.depth = 4;
+                
+                scene.add(obstacle);
+                obstacles.push(obstacle);
+            }
+        }
+
+        function createCityMap() {
+            // ABANDONED CITY MAP FOR STORY MODE
+            
+            // Buildings - create city blocks
+            const buildingMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x3a3a3a,
+                roughness: 0.9
+            });
+            
+            // Create 4x4 grid of buildings
+            for (let x = -3; x <= 3; x++) {
+                for (let z = -3; z <= 3; z++) {
+                    // Skip center for open plaza
+                    if (Math.abs(x) <= 1 && Math.abs(z) <= 1) continue;
+                    
+                    const buildingWidth = 10 + Math.random() * 5;
+                    const buildingHeight = 15 + Math.random() * 20;
+                    const buildingDepth = 10 + Math.random() * 5;
+                    
+                    const buildingGeometry = new THREE.BoxGeometry(buildingWidth, buildingHeight, buildingDepth);
+                    const building = new THREE.Mesh(buildingGeometry, buildingMaterial);
+                    
+                    building.position.set(
+                        x * 25,
+                        buildingHeight / 2,
+                        z * 25
+                    );
+                    
+                    building.castShadow = true;
+                    building.receiveShadow = true;
+                    
+                    building.userData.isObstacle = true;
+                    building.userData.width = buildingWidth;
+                    building.userData.depth = buildingDepth;
+                    
+                    scene.add(building);
+                    obstacles.push(building);
+                    
+                    // Add dark windows
+                    const windowMaterial = new THREE.MeshBasicMaterial({ 
+                        color: 0x1a1a2a,
+                        emissive: 0x0a0a1a,
+                        emissiveIntensity: 0.2
+                    });
+                    
+                    const windowsPerRow = Math.floor(buildingWidth / 2);
+                    const windowRows = Math.floor(buildingHeight / 3);
+                    
+                    for (let wy = 0; wy < windowRows; wy++) {
+                        for (let wx = 0; wx < windowsPerRow; wx++) {
+                            const windowGeometry = new THREE.BoxGeometry(0.8, 1.5, 0.1);
+                            const window1 = new THREE.Mesh(windowGeometry, windowMaterial);
+                            
+                            window1.position.set(
+                                building.position.x - buildingWidth/2 + wx * 2 + 1,
+                                wy * 3 + 2,
+                                building.position.z + buildingDepth/2 + 0.05
+                            );
+                            
+                            scene.add(window1);
+                        }
+                    }
+                }
+            }
+            
+            // Abandoned cars on streets
+            const carMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x2a2a2a,
+                metalness: 0.7,
+                roughness: 0.4
+            });
+            
+            for (let i = 0; i < 12; i++) {
+                const carBody = new THREE.Group();
+                
+                // Main car body
+                const bodyGeometry = new THREE.BoxGeometry(4, 1.5, 2);
+                const body = new THREE.Mesh(bodyGeometry, carMaterial);
+                body.position.y = 0.75;
+                carBody.add(body);
+                
+                // Car roof
+                const roofGeometry = new THREE.BoxGeometry(2.5, 1, 1.8);
+                const roof = new THREE.Mesh(roofGeometry, carMaterial);
+                roof.position.y = 1.75;
+                carBody.add(roof);
+                
+                // Wheels
+                const wheelGeometry = new THREE.CylinderGeometry(0.4, 0.4, 0.3, 16);
+                const wheelMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a });
+                
+                const wheelPositions = [
+                    [-1.5, 0.4, -1.2],
+                    [1.5, 0.4, -1.2],
+                    [-1.5, 0.4, 1.2],
+                    [1.5, 0.4, 1.2]
+                ];
+                
+                wheelPositions.forEach(pos => {
+                    const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+                    wheel.rotation.z = Math.PI / 2;
+                    wheel.position.set(...pos);
+                    carBody.add(wheel);
+                });
+                
+                // Position car on street (not in center plaza)
+                const streetX = (Math.random() > 0.5 ? 1 : -1) * (12.5 + Math.random() * 10);
+                const streetZ = (Math.random() - 0.5) * 60;
+                
+                carBody.position.set(streetX, 0, streetZ);
+                carBody.rotation.y = Math.random() * 0.3 - 0.15;
+                
+                carBody.userData.isObstacle = true;
+                carBody.userData.width = 4;
+                carBody.userData.depth = 2;
+                
+                scene.add(carBody);
+                obstacles.push(carBody);
+            }
+            
+            // Broken street lights
+            const poleMaterial = new THREE.MeshStandardMaterial({ color: 0x4a4a4a });
+            
+            for (let i = 0; i < 8; i++) {
+                const poleGeometry = new THREE.CylinderGeometry(0.15, 0.15, 6);
+                const pole = new THREE.Mesh(poleGeometry, poleMaterial);
+                
+                const side = i % 2 === 0 ? 12 : -12;
+                pole.position.set(side, 3, (i - 4) * 20);
+                
+                scene.add(pole);
+                
+                // Broken light at top (dim glow)
+                const lightGeometry = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+                const lightMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0x444444,
+                    emissive: 0x222222,
+                    emissiveIntensity: 0.1
+                });
+                const light = new THREE.Mesh(lightGeometry, lightMaterial);
+                light.position.set(side, 6, (i - 4) * 20);
+                scene.add(light);
+            }
+            
+            // Debris piles
+            const debrisMaterial = new THREE.MeshStandardMaterial({ color: 0x3a3a2a });
+            
+            for (let i = 0; i < 10; i++) {
+                const debrisGeometry = new THREE.BoxGeometry(
+                    2 + Math.random() * 2,
+                    1 + Math.random(),
+                    2 + Math.random() * 2
+                );
+                const debris = new THREE.Mesh(debrisGeometry, debrisMaterial);
+                
+                debris.position.set(
+                    (Math.random() - 0.5) * 70,
+                    0.5,
+                    (Math.random() - 0.5) * 70
+                );
+                debris.rotation.y = Math.random() * Math.PI;
+                
+                debris.userData.isObstacle = true;
+                debris.userData.width = 3;
+                debris.userData.depth = 3;
+                
+                scene.add(debris);
+                obstacles.push(debris);
+            }
+        }
+
+        function checkCollision(position, radius = 0.5) {
+            for (const obstacle of obstacles) {
+                const obstaclePos = obstacle.position;
+                const halfWidth = obstacle.userData.width / 2;
+                const halfDepth = obstacle.userData.depth / 2;
+                
+                // AABB collision detection
+                if (position.x + radius > obstaclePos.x - halfWidth &&
+                    position.x - radius < obstaclePos.x + halfWidth &&
+                    position.z + radius > obstaclePos.z - halfDepth &&
+                    position.z - radius < obstaclePos.z + halfDepth) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function setupControls() {
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (gameRunning && !gamePaused) {
+                        pauseGame();
+                    }
+                    return;
+                }
+                
+                if (gamePaused) return;
+                
+                keys[e.key.toLowerCase()] = true;
+                
+                if (e.key.toLowerCase() === 'q') useAbility('dash');
+                if (e.key.toLowerCase() === 'e') {
+                    if (gameState.isUltimateActive && settings.selectedAgent === 'untiti') {
+                        useAbility('fireZoneUltimate'); // Untiti gets fire zone during ultimate
+                    } else {
+                        useAbility('fire'); // Bip: oneShot, Untiti: burningBullets
+                    }
+                }
+                if (e.key.toLowerCase() === 'f') useAbility('flash');
+                if (e.key.toLowerCase() === 'r') {
+                    if (gameState.abilities.ultimate.ready) {
+                        useAbility('ultimate');
+                    }
+                }
+                if (e.key.toLowerCase() === 'z') {
+                    if (settings.selectedAgent === 'bip') {
+                        collectOrbForHealth();
+                    }
+                }
+                if (e.key.toLowerCase() === 'x') {
+                    if (settings.selectedAgent === 'bip') {
+                        collectOrbForSpeed();
+                    }
+                }
+                
+                // Jump
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    if (gameState.isOnGround) {
+                        gameState.isJumping = true;
+                        gameState.verticalVelocity = config.jumpForce;
+                        gameState.isOnGround = false;
+                    }
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                keys[e.key.toLowerCase()] = false;
+            });
+
+            document.addEventListener('pointerlockchange', () => {
+                isPointerLocked = document.pointerLockElement === document.body;
+            });
+
+            document.addEventListener('click', () => {
+                if (isPointerLocked && !gamePaused) {
+                    if (gameState.flashInHand) {
+                        throwFlashBang();
+                    } else {
+                        shoot();
+                    }
+                }
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (isPointerLocked && !gamePaused) {
+                    yaw -= e.movementX * config.sensitivity;
+                    pitch -= e.movementY * config.sensitivity;
+                    pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch));
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                if (camera && renderer) {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                }
+            });
+        }
+
+        function createZombie(forceStrong = null) {
+            let isStrong;
+            if (forceStrong !== null) {
+                isStrong = forceStrong;
+            } else {
+                isStrong = gameState.wave >= 5 && Math.random() < 0.3;
+            }
+            
+            const geometry = new THREE.BoxGeometry(1, 2, 0.8);
+            const material = new THREE.MeshStandardMaterial({ 
+                color: isStrong ? 0xff0000 : 0x00ff00,
+                emissive: isStrong ? 0x440000 : 0x004400,
+                emissiveIntensity: 0.5
+            });
+            const zombie = new THREE.Mesh(geometry, material);
+            
+            const angle = Math.random() * Math.PI * 2;
+            const distance = 40 + Math.random() * 20;
+            zombie.position.set(
+                camera.position.x + Math.cos(angle) * distance,
+                1,
+                camera.position.z + Math.sin(angle) * distance
+            );
+            
+            zombie.castShadow = true;
+            zombie.health = isStrong ? config.strongZombieHealth : config.zombieHealth;
+            zombie.maxHealth = zombie.health;
+            zombie.lastAttack = 0;
+            zombie.isStrong = isStrong;
+            zombie.isBanged = false;
+            zombie.bangEndTime = 0;
+            
+            // Create health bar
+            const healthBarBg = document.createElement('div');
+            healthBarBg.style.position = 'absolute';
+            healthBarBg.style.width = '60px';
+            healthBarBg.style.height = '6px';
+            healthBarBg.style.background = '#333';
+            healthBarBg.style.border = '1px solid #000';
+            healthBarBg.style.borderRadius = '3px';
+            healthBarBg.style.pointerEvents = 'none';
+            
+            const healthBarFill = document.createElement('div');
+            healthBarFill.style.width = '100%';
+            healthBarFill.style.height = '100%';
+            healthBarFill.style.background = isStrong ? '#ff0000' : '#00ff00';
+            healthBarFill.style.borderRadius = '2px';
+            healthBarFill.style.transition = 'width 0.2s';
+            
+            healthBarBg.appendChild(healthBarFill);
+            zombie.healthBarElement = healthBarFill;
+            zombie.healthBarContainer = healthBarBg;
+            
+            scene.add(zombie);
+            zombies.push(zombie);
+        }
+
+        function spawnWave() {
+            if (gameMode === 'story' && currentStoryLevel) {
+                const levelConfig = storyLevels[currentStoryLevel];
+                const waveIndex = gameState.wave - 1;
+                
+                if (waveIndex >= levelConfig.maxWaves) {
+                    // Level complete!
+                    completeStoryLevel();
+                    return;
+                }
+                
+                const waveConfig = levelConfig.waves[waveIndex];
+                
+                if (waveConfig.boss) {
+                    spawnBoss();
+                } else {
+                    for (let i = 0; i < waveConfig.normal; i++) {
+                        setTimeout(() => createZombie(false), i * 300);
+                    }
+                    for (let i = 0; i < waveConfig.strong; i++) {
+                        setTimeout(() => createZombie(true), (waveConfig.normal + i) * 300);
+                    }
+                }
+            } else {
+                // Sandbox mode - endless waves
+                const zombieCount = 5 + gameState.wave * 2;
+                for (let i = 0; i < zombieCount; i++) {
+                    setTimeout(() => createZombie(), i * 500);
+                }
+            }
+        }
+
+        function completeStoryLevel() {
+            const levelConfig = storyLevels[currentStoryLevel];
+            settings.radiantPoints += levelConfig.reward;
+            settings.completedLevels.push(currentStoryLevel);
+            saveSettings();
+            
+            alert(`Level Complete!\n+${levelConfig.reward} Radiant Points\nTotal RP: ${settings.radiantPoints}`);
+            quitToMenu();
+        }
+
+        function spawnBoss() {
+            const geometry = new THREE.BoxGeometry(2, 4, 1.6);
+            const material = new THREE.MeshStandardMaterial({ 
+                color: 0xff0000,
+                emissive: 0x440000,
+                emissiveIntensity: 1.5
+            });
+            const boss = new THREE.Mesh(geometry, material);
+            
+            boss.position.set(
+                camera.position.x + 30,
+                2,
+                camera.position.z
+            );
+            
+            boss.castShadow = true;
+            boss.health = 5000;
+            boss.maxHealth = 5000;
+            boss.lastAttack = 0;
+            boss.lastJump = 0;
+            boss.isBoss = true;
+            boss.isJumping = false;
+            boss.verticalVelocity = 0;
+            boss.jumpCooldown = 5000; // Jump every 5 seconds
+            boss.shootCooldown = 3000; // Shoot every 3 seconds
+            boss.lastShot = 0;
+            
+            // Create health bar
+            const healthBarBg = document.createElement('div');
+            healthBarBg.style.position = 'absolute';
+            healthBarBg.style.width = '120px';
+            healthBarBg.style.height = '10px';
+            healthBarBg.style.background = '#333';
+            healthBarBg.style.border = '2px solid #ff0000';
+            healthBarBg.style.borderRadius = '5px';
+            healthBarBg.style.pointerEvents = 'none';
+            
+            const healthBarFill = document.createElement('div');
+            healthBarFill.style.width = '100%';
+            healthBarFill.style.height = '100%';
+            healthBarFill.style.background = '#ff0000';
+            healthBarFill.style.borderRadius = '3px';
+            healthBarFill.style.transition = 'width 0.2s';
+            
+            healthBarBg.appendChild(healthBarFill);
+            boss.healthBarElement = healthBarFill;
+            boss.healthBarContainer = healthBarBg;
+            
+            // Boss name tag
+            const nameTag = document.createElement('div');
+            nameTag.style.position = 'absolute';
+            nameTag.style.fontFamily = 'Orbitron';
+            nameTag.style.fontSize = '20px';
+            nameTag.style.fontWeight = '900';
+            nameTag.style.color = '#ff0000';
+            nameTag.style.textShadow = '0 0 10px #ff0000';
+            nameTag.style.pointerEvents = 'none';
+            nameTag.textContent = 'TOXIC BRUTE';
+            boss.nameTag = nameTag;
+            
+            scene.add(boss);
+            zombies.push(boss);
+            
+            // Show boss intro
+            const bossIntro = document.createElement('div');
+            bossIntro.style.position = 'fixed';
+            bossIntro.style.top = '50%';
+            bossIntro.style.left = '50%';
+            bossIntro.style.transform = 'translate(-50%, -50%)';
+            bossIntro.style.fontSize = '64px';
+            bossIntro.style.fontFamily = 'Orbitron';
+            bossIntro.style.fontWeight = '900';
+            bossIntro.style.color = '#ff0000';
+            bossIntro.style.textShadow = '0 0 40px #ff0000';
+            bossIntro.style.zIndex = '999';
+            bossIntro.style.pointerEvents = 'none';
+            bossIntro.textContent = 'BOSS: TOXIC BRUTE';
+            document.body.appendChild(bossIntro);
+            
+            setTimeout(() => bossIntro.remove(), 3000);
+        }
+
+        function updateBoss(boss, now) {
+            if (!boss.isBoss) return;
+            
+            // Boss AI - Move toward player
+            const direction = new THREE.Vector3()
+                .subVectors(camera.position, boss.position)
+                .normalize();
+            
+            if (!boss.isJumping) {
+                const movement = direction.multiplyScalar(config.zombieSpeed * 0.5);
+                const newPosition = boss.position.clone().add(movement);
+                
+                if (!checkCollision(newPosition, 0.8)) {
+                    boss.position.x = newPosition.x;
+                    boss.position.z = newPosition.z;
+                }
+            }
+            
+            boss.lookAt(camera.position);
+            
+            // Boss Jump
+            if (now - boss.lastJump > boss.jumpCooldown && !boss.isJumping) {
+                boss.isJumping = true;
+                boss.verticalVelocity = 0.5;
+                boss.lastJump = now;
+            }
+            
+            // Jump physics
+            if (boss.isJumping) {
+                boss.verticalVelocity -= 0.02;
+                boss.position.y += boss.verticalVelocity;
+                
+                if (boss.position.y <= 2) {
+                    boss.position.y = 2;
+                    boss.verticalVelocity = 0;
+                    boss.isJumping = false;
+                    
+                    // Ground slam!
+                    createGroundSlam(boss.position);
+                }
+            }
+            
+            // Boss Shoot Toxic Balls
+            if (now - boss.lastShot > boss.shootCooldown && !boss.isJumping) {
+                boss.lastShot = now;
+                shootToxicBall(boss);
+            }
+        }
+
+        function createGroundSlam(position) {
+            const slamGeometry = new THREE.CylinderGeometry(8, 8, 0.2, 32);
+            const slamMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xff0000,
+                transparent: true,
+                opacity: 0.6
+            });
+            const slam = new THREE.Mesh(slamGeometry, slamMaterial);
+            slam.position.copy(position);
+            slam.position.y = 0.1;
+            slam.createdAt = Date.now();
+            slam.duration = 1000; // Stays for 1 second
+            slam.isGroundSlam = true;
+            
+            scene.add(slam);
+            
+            // Damage player if on ground and in range
+            const distance = new THREE.Vector2(
+                camera.position.x - position.x,
+                camera.position.z - position.z
+            ).length();
+            
+            if (distance < 8 && camera.position.y <= 2) { // Player on ground
+                if (!gameState.isInvulnerable) {
+                    if (gameState.shield > 0) {
+                        gameState.shield = Math.max(0, gameState.shield - 30);
+                    } else {
+                        gameState.health -= 30;
+                        gameState.lastDamageTime = Date.now();
+                    }
+                }
+            }
+            
+            // Animate and remove
+            const slamInterval = setInterval(() => {
+                if (Date.now() - slam.createdAt > slam.duration) {
+                    scene.remove(slam);
+                    clearInterval(slamInterval);
+                } else {
+                    slam.material.opacity = 0.6 * (1 - (Date.now() - slam.createdAt) / slam.duration);
+                    slam.rotation.y += 0.1;
+                }
+            }, 16);
+        }
+
+        function shootToxicBall(boss) {
+            const ballGeometry = new THREE.SphereGeometry(0.3);
+            const ballMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x00ff00,
+                emissive: 0x00ff00,
+                emissiveIntensity: 1
+            });
+            const ball = new THREE.Mesh(ballGeometry, ballMaterial);
+            
+            ball.position.copy(boss.position);
+            ball.position.y = 3;
+            
+            const direction = new THREE.Vector3()
+                .subVectors(camera.position, boss.position)
+                .normalize();
+            
+            ball.velocity = direction.multiplyScalar(0.3);
+            ball.isToxic = true;
+            ball.life = 300;
+            
+            scene.add(ball);
+            bullets.push(ball);
+            
+            const toxicLight = new THREE.PointLight(0x00ff00, 2, 5);
+            toxicLight.position.copy(ball.position);
+            scene.add(toxicLight);
+            ball.light = toxicLight;
+        }
+
+        function shoot() {
+            const currentTime = Date.now();
+            let fireRate = config.fireRate;
+            
+            if (gameState.isUltimateActive) {
+                fireRate = config.ultimateFireRate;
+            } else if (gameState.isBurningBullets) {
+                fireRate = config.burningBulletsFireRate;
+            }
+            
+            if (currentTime - gameState.lastShot < fireRate) return;
+            gameState.lastShot = currentTime;
+
+            animateWeaponShoot();
+
+            const bulletGeometry = new THREE.SphereGeometry(0.1);
+            let bulletColor = 0xffff00; // Default yellow
+            
+            if (gameState.isBurningBullets) {
+                bulletColor = 0xff4400;
+            } else if (gameState.isUltimateActive) {
+                bulletColor = settings.selectedAgent === 'untiti' ? 0xff0000 : 0xff00ff; // Red for Untiti, Purple for Bip
+            }
+            
+            const bulletMaterial = new THREE.MeshBasicMaterial({ color: bulletColor });
+            const bullet = new THREE.Mesh(bulletGeometry, bulletMaterial);
+            
+            bullet.position.copy(camera.position);
+            bullet.isBurning = gameState.isBurningBullets;
+            bullet.isUltimateBullet = gameState.isUltimateActive;
+            bullet.agent = settings.selectedAgent;
+            bullet.isOneHit = gameState.nextShotOneHit || false;
+            
+            // Reset one-hit after firing
+            if (gameState.nextShotOneHit) {
+                gameState.nextShotOneHit = false;
+            }
+            
+            const direction = new THREE.Vector3();
+            camera.getWorldDirection(direction);
+            
+            // Add spread only if moving and not in ultimate
+            if (gameState.isMoving && !gameState.isUltimateActive) {
+                const spread = 0.1;
+                direction.x += (Math.random() - 0.5) * spread;
+                direction.y += (Math.random() - 0.5) * spread;
+                direction.z += (Math.random() - 0.5) * spread;
+                direction.normalize();
+            }
+            
+            bullet.velocity = direction.multiplyScalar(config.bulletSpeed);
+            bullet.life = 100;
+            
+            scene.add(bullet);
+            bullets.push(bullet);
+
+            const flash = new THREE.PointLight(bulletColor, 2, 5);
+            flash.position.copy(camera.position);
+            scene.add(flash);
+            setTimeout(() => scene.remove(flash), 50);
+        }
+
+        function useAbility(type) {
+            const agent = settings.selectedAgent;
+            const agentConfig = agentConfigs[agent];
+            
+            // Special abilities that don't use normal ability system
+            if (type === 'fireZoneUltimate') {
+                // Handle fire zone during Untiti ultimate
+                if (!gameState.isUltimateActive || settings.selectedAgent !== 'untiti') return;
+                
+                const fireAbility = gameState.abilities.fire;
+                if (!fireAbility.ready) return;
+                
+                fireAbility.ready = false;
+                fireAbility.cooldownEnd = Date.now() + 40000;
+                const activeEnd = Date.now() + config.abilities.fireZone.duration;
+
+                const fireGeometry = new THREE.CylinderGeometry(
+                    config.abilities.fireZone.radius,
+                    config.abilities.fireZone.radius,
+                    0.5,
+                    32
+                );
+                const fireMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0xff4400,
+                    transparent: true,
+                    opacity: 0.6
+                });
+                const fireArea = new THREE.Mesh(fireGeometry, fireMaterial);
+                fireArea.position.copy(camera.position);
+                fireArea.position.y = 0.25;
+                fireArea.endTime = activeEnd;
+                fireArea.zombieDamageTimers = new Map();
+                
+                scene.add(fireArea);
+                fireAreas.push(fireArea);
+
+                const fireLight = new THREE.PointLight(0xff4400, 3, config.abilities.fireZone.radius * 2);
+                fireLight.position.copy(fireArea.position);
+                fireLight.position.y = 1;
+                scene.add(fireLight);
+                fireArea.light = fireLight;
+                
+                return;
+            }
+            
+            const abilityType = type === 'dash' ? agentConfig.abilities.dash.type :
+                               type === 'fire' ? agentConfig.abilities.fire.type :
+                               type === 'flash' ? (agent === 'untiti' ? agentConfig.abilities.flash.type : agentConfig.abilities.invisibility.type) :
+                               agentConfig.abilities.ultimate.type;
+            
+            const ability = gameState.abilities[type];
+            
+            if (type === 'flash' && agent === 'untiti') {
+                if (ability.charges <= 0 || gameState.flashInHand) return;
+                
+                // Pick up flash
+                gameState.flashInHand = true;
+                ability.charges--;
+                
+                if (ability.charges === 0) {
+                    ability.ready = false;
+                    ability.cooldownEnd = Date.now() + agentConfig.abilities.flash.cooldown;
+                }
+                
+                return;
+            }
+            
+            if (!ability.ready) return;
+
+            if (abilityType === 'dash') {
+                ability.ready = false;
+                ability.cooldownEnd = Date.now() + agentConfig.abilities.dash.cooldown;
+
+                const dashDirection = new THREE.Vector3();
+                if (keys['w']) dashDirection.z -= 1;
+                if (keys['s']) dashDirection.z += 1;
+                if (keys['a']) dashDirection.x -= 1;
+                if (keys['d']) dashDirection.x += 1;
+                
+                if (dashDirection.length() === 0) {
+                    camera.getWorldDirection(dashDirection);
+                    dashDirection.y = 0;
+                }
+                
+                dashDirection.normalize();
+                dashDirection.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+                dashDirection.multiplyScalar(config.abilities.dash.speed * 3);
+
+                camera.position.add(dashDirection);
+
+            } else if (abilityType === 'fireDash') {
+                ability.ready = false;
+                ability.cooldownEnd = Date.now() + agentConfig.abilities.dash.cooldown;
+
+                const dashDirection = new THREE.Vector3();
+                if (keys['w']) dashDirection.z -= 1;
+                if (keys['s']) dashDirection.z += 1;
+                if (keys['a']) dashDirection.x -= 1;
+                if (keys['d']) dashDirection.x += 1;
+                
+                if (dashDirection.length() === 0) {
+                    camera.getWorldDirection(dashDirection);
+                    dashDirection.y = 0;
+                }
+                
+                dashDirection.normalize();
+                dashDirection.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+                
+                // Create fire trail
+                const startPos = camera.position.clone();
+                const dashDist = config.abilities.fireDash.speed * 3;
+                
+                for (let i = 0; i < 10; i++) {
+                    setTimeout(() => {
+                        const fireGeometry = new THREE.CylinderGeometry(2, 2, 0.5, 16);
+                        const fireMaterial = new THREE.MeshBasicMaterial({ 
+                            color: 0xff4400,
+                            transparent: true,
+                            opacity: 0.6
+                        });
+                        const fire = new THREE.Mesh(fireGeometry, fireMaterial);
+                        fire.position.copy(startPos).add(dashDirection.clone().multiplyScalar(i / 10 * dashDist));
+                        fire.position.y = 0.25;
+                        fire.endTime = Date.now() + 2000;
+                        fire.zombieDamageTimers = new Map();
+                        fire.isFireDash = true; // Mark as fire dash for triple damage
+                        
+                        scene.add(fire);
+                        fireAreas.push(fire);
+                        
+                        const fireLight = new THREE.PointLight(0xff4400, 2, 5);
+                        fireLight.position.copy(fire.position);
+                        fireLight.position.y = 1;
+                        scene.add(fireLight);
+                        fire.light = fireLight;
+                    }, i * 50);
+                }
+                
+                dashDirection.multiplyScalar(dashDist);
+                camera.position.add(dashDirection);
+
+            } else if (abilityType === 'fireZone') {
+                ability.ready = false;
+                ability.cooldownEnd = Date.now() + agentConfig.abilities.fire.cooldown;
+                ability.activeEnd = Date.now() + config.abilities.fireZone.duration;
+
+                const fireGeometry = new THREE.CylinderGeometry(
+                    config.abilities.fireZone.radius,
+                    config.abilities.fireZone.radius,
+                    0.5,
+                    32
+                );
+                const fireMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0xff4400,
+                    transparent: true,
+                    opacity: 0.6
+                });
+                const fireArea = new THREE.Mesh(fireGeometry, fireMaterial);
+                fireArea.position.copy(camera.position);
+                fireArea.position.y = 0.25;
+                fireArea.endTime = ability.activeEnd;
+                fireArea.zombieDamageTimers = new Map();
+                
+                scene.add(fireArea);
+                fireAreas.push(fireArea);
+
+                const fireLight = new THREE.PointLight(0xff4400, 3, config.abilities.fireZone.radius * 2);
+                fireLight.position.copy(fireArea.position);
+                fireLight.position.y = 1;
+                scene.add(fireLight);
+                fireArea.light = fireLight;
+
+            } else if (abilityType === 'burningBullets') {
+                ability.ready = false;
+                ability.cooldownEnd = Date.now() + agentConfig.abilities.fire.cooldown;
+                ability.activeEnd = Date.now() + config.abilities.burningBullets.duration;
+                
+                gameState.isBurningBullets = true;
+                
+                setTimeout(() => {
+                    gameState.isBurningBullets = false;
+                }, config.abilities.burningBullets.duration);
+
+            } else if (abilityType === 'invisibility') {
+                gameState.isInvisible = true;
+                ability.ready = false;
+                ability.cooldownEnd = Date.now() + agentConfig.abilities.invisibility.cooldown;
+                ability.activeEnd = Date.now() + config.abilities.invisibility.duration;
+                
+                // Show invisible text
+                const invisText = document.createElement('div');
+                invisText.id = 'invisibleText';
+                invisText.style.position = 'fixed';
+                invisText.style.top = '30%';
+                invisText.style.left = '50%';
+                invisText.style.transform = 'translate(-50%, -50%)';
+                invisText.style.fontSize = '48px';
+                invisText.style.color = '#aaaaff';
+                invisText.style.fontFamily = 'Orbitron';
+                invisText.style.fontWeight = '900';
+                invisText.style.textShadow = '0 0 20px #aaaaff';
+                invisText.style.zIndex = '999';
+                invisText.style.pointerEvents = 'none';
+                invisText.textContent = 'INVISIBLE';
+                document.body.appendChild(invisText);
+                
+                setTimeout(() => {
+                    gameState.isInvisible = false;
+                    if (invisText.parentElement) invisText.remove();
+                }, config.abilities.invisibility.duration);
+
+            } else if (abilityType === 'purpleForm') {
+                gameState.isUltimateActive = true;
+                ability.ready = false;
+                ability.activeEnd = Date.now() + agentConfig.abilities.ultimate.duration;
+                gameState.ultimatePoints = 0;
+
+                scene.fog.color.setHex(0x220022);
+                
+                setTimeout(() => {
+                    gameState.isUltimateActive = false;
+                    scene.fog.color.setHex(0x000000);
+                }, agentConfig.abilities.ultimate.duration);
+
+            } else if (abilityType === 'predatorVision') {
+                gameState.isUltimateActive = true;
+                ability.ready = false;
+                ability.activeEnd = Date.now() + agentConfig.abilities.ultimate.duration;
+                gameState.ultimatePoints = 0;
+                
+                // Make all zombies glow
+                zombies.forEach(z => {
+                    z.material.emissiveIntensity = 2;
+                });
+                
+                setTimeout(() => {
+                    gameState.isUltimateActive = false;
+                    zombies.forEach(z => {
+                        if (z.material) z.material.emissiveIntensity = 0.5;
+                    });
+                }, agentConfig.abilities.ultimate.duration);
+            } else if (abilityType === 'oneShot') {
+                // One-shot kill for Bip (E ability)
+                ability.ready = false;
+                ability.cooldownEnd = Date.now() + agentConfig.abilities.fire.cooldown;
+                
+                gameState.nextShotOneHit = true;
+                
+                // Visual effect
+                const effectDiv = document.createElement('div');
+                effectDiv.style.position = 'fixed';
+                effectDiv.style.top = '50%';
+                effectDiv.style.left = '50%';
+                effectDiv.style.transform = 'translate(-50%, -50%)';
+                effectDiv.style.fontSize = '48px';
+                effectDiv.style.color = '#ff00ff';
+                effectDiv.style.fontFamily = 'Orbitron';
+                effectDiv.style.fontWeight = '900';
+                effectDiv.style.textShadow = '0 0 20px #ff00ff';
+                effectDiv.style.zIndex = '999';
+                effectDiv.style.pointerEvents = 'none';
+                effectDiv.textContent = 'NEXT SHOT: ONE-HIT KILL!';
+                document.body.appendChild(effectDiv);
+                
+                setTimeout(() => effectDiv.remove(), 2000);
+
+            } else if (type === 'tornado') {
+                // Fire Tornado ability (Untiti's E during ultimate)
+                if (!gameState.isUltimateActive || settings.selectedAgent !== 'untiti') return;
+                
+                const tornadoAbility = gameState.abilities.tornado || { ready: true, cooldownEnd: 0 };
+                if (!tornadoAbility.ready) return;
+                
+                tornadoAbility.ready = false;
+                tornadoAbility.cooldownEnd = Date.now() + 40000; // 40 second cooldown
+                gameState.abilities.tornado = tornadoAbility;
+                
+                // Create 2 fire tornados
+                const direction = new THREE.Vector3();
+                camera.getWorldDirection(direction);
+                direction.y = 0;
+                direction.normalize();
+                
+                const rightDir = new THREE.Vector3();
+                rightDir.crossVectors(direction, new THREE.Vector3(0, 1, 0)).normalize();
+                
+                // Left tornado
+                createFireTornado(camera.position.clone().add(direction.clone().multiplyScalar(3)).sub(rightDir.clone().multiplyScalar(2)), direction.clone());
+                
+                // Right tornado
+                setTimeout(() => {
+                    createFireTornado(camera.position.clone().add(direction.clone().multiplyScalar(3)).add(rightDir.clone().multiplyScalar(2)), direction.clone());
+                }, 200);
+            }
+        }
+
+        function throwFlashBang() {
+            if (!gameState.flashInHand) return;
+            
+            gameState.flashInHand = false;
+            
+            const flashGeometry = new THREE.SphereGeometry(0.3);
+            const flashMaterial = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+            const flash = new THREE.Mesh(flashGeometry, flashMaterial);
+            
+            flash.position.copy(camera.position);
+            
+            const direction = new THREE.Vector3();
+            camera.getWorldDirection(direction);
+            flash.velocity = direction.multiplyScalar(0.5);
+            flash.life = 60;
+            flash.hasExploded = false;
+            
+            scene.add(flash);
+            
+            // Check for direct zombie hits
+            const checkInterval = setInterval(() => {
+                if (flash.hasExploded || flash.life <= 0 || !flash.parent) {
+                    clearInterval(checkInterval);
+                    return;
+                }
+                
+                // Check collision with zombies
+                for (const zombie of zombies) {
+                    if (flash.position.distanceTo(zombie.position) < 1.5) {
+                        explodeFlash(flash);
+                        clearInterval(checkInterval);
+                        return;
+                    }
+                }
+            }, 16);
+            
+            // Auto-explode after 1 second if not hit
+            setTimeout(() => {
+                if (!flash.hasExploded && flash.parent) {
+                    explodeFlash(flash);
+                }
+                clearInterval(checkInterval);
+            }, 1000);
+            
+            // Update flash position
+            const flashInterval = setInterval(() => {
+                if (flash.life <= 0 || !flash.parent || flash.hasExploded) {
+                    clearInterval(flashInterval);
+                    return;
+                }
+                flash.position.add(flash.velocity);
+                flash.position.y -= 0.02; // Gravity
+                flash.life--;
+            }, 16);
+        }
+        
+        function explodeFlash(flash) {
+            if (flash.hasExploded) return;
+            flash.hasExploded = true;
+            
+            const flashPos = flash.position;
+            
+            // Bang nearby zombies
+            zombies.forEach(z => {
+                const dist = z.position.distanceTo(flashPos);
+                if (dist < 15) {
+                    z.isBanged = true;
+                    z.bangEndTime = Date.now() + config.abilities.flashBang.duration;
+                }
+            });
+            
+            // Visual explosion
+            const explosionLight = new THREE.PointLight(0xffff00, 10, 20);
+            explosionLight.position.copy(flashPos);
+            scene.add(explosionLight);
+            
+            setTimeout(() => scene.remove(explosionLight), 200);
+            scene.remove(flash);
+        }
+
+        function collectOrbForHealth() {
+            if (!gameState.isUltimateActive && settings.selectedAgent === 'bip') return;
+            
+            const targetOrb = gameState.lookingAtOrb;
+            if (!targetOrb) return;
+            
+            if (gameState.health < config.playerMaxHealth) {
+                gameState.health = Math.min(config.playerMaxHealth, gameState.health + 30);
+                showEffect('+30 HP', '#00ff00');
+            } else {
+                gameState.shield = Math.min(gameState.maxShield, gameState.shield + 30);
+                showEffect('+30 SHIELD', '#00ffff');
+            }
+            
+            scene.remove(targetOrb);
+            if (targetOrb.light) scene.remove(targetOrb.light);
+            const index = gameState.orbs.indexOf(targetOrb);
+            if (index > -1) gameState.orbs.splice(index, 1);
+            gameState.lookingAtOrb = null;
+        }
+
+        function collectOrbForSpeed() {
+            if (!gameState.isUltimateActive && settings.selectedAgent === 'bip') return;
+            
+            const targetOrb = gameState.lookingAtOrb;
+            if (!targetOrb) return;
+            
+            gameState.isInvulnerable = true;
+            gameState.isInvisible = true;
+            
+            const originalSpeed = config.playerSpeed;
+            config.playerSpeed *= 3;
+            
+            showEffect('SPEED BOOST!', '#ffff00');
+            
+            setTimeout(() => {
+                gameState.isInvulnerable = false;
+                gameState.isInvisible = false;
+                config.playerSpeed = originalSpeed;
+            }, 1000);
+            
+            scene.remove(targetOrb);
+            if (targetOrb.light) scene.remove(targetOrb.light);
+            const index = gameState.orbs.indexOf(targetOrb);
+            if (index > -1) gameState.orbs.splice(index, 1);
+            gameState.lookingAtOrb = null;
+        }
+
+        function showEffect(text, color) {
+            const effectDiv = document.createElement('div');
+            effectDiv.style.position = 'fixed';
+            effectDiv.style.top = '50%';
+            effectDiv.style.left = '50%';
+            effectDiv.style.transform = 'translate(-50%, -50%)';
+            effectDiv.style.fontSize = '48px';
+            effectDiv.style.color = color;
+            effectDiv.style.fontFamily = 'Orbitron';
+            effectDiv.style.fontWeight = '900';
+            effectDiv.style.textShadow = `0 0 20px ${color}`;
+            effectDiv.style.zIndex = '999';
+            effectDiv.style.pointerEvents = 'none';
+            effectDiv.textContent = text;
+            document.body.appendChild(effectDiv);
+            
+            setTimeout(() => effectDiv.remove(), 1000);
+        }
+
+        function createOrb(position) {
+            if (settings.selectedAgent !== 'bip') return;
+            
+            const orbGeometry = new THREE.SphereGeometry(0.5);
+            const orbMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xffff00,
+                transparent: true,
+                opacity: 0.8
+            });
+            const orb = new THREE.Mesh(orbGeometry, orbMaterial);
+            orb.position.copy(position);
+            orb.position.y = 1;
+            orb.createdAt = Date.now();
+            
+            scene.add(orb);
+            gameState.orbs.push(orb);
+
+            const orbLight = new THREE.PointLight(0xffff00, 2, 10);
+            orbLight.position.copy(orb.position);
+            scene.add(orbLight);
+            orb.light = orbLight;
+
+            setTimeout(() => {
+                const index = gameState.orbs.indexOf(orb);
+                if (index > -1) {
+                    scene.remove(orb);
+                    if (orb.light) scene.remove(orb.light);
+                    gameState.orbs.splice(index, 1);
+                }
+            }, 3000);
+        }
+
+        function checkOrbLookAt() {
+            if (settings.selectedAgent !== 'bip' || !gameState.isUltimateActive) {
+                document.getElementById('orb-prompt').style.display = 'none';
+                gameState.lookingAtOrb = null;
+                return;
+            }
+            
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+            
+            let closestOrb = null;
+            let closestDist = Infinity;
+            
+            for (const orb of gameState.orbs) {
+                const dist = camera.position.distanceTo(orb.position);
+                if (dist < 20) { // Max distance to detect
+                    const intersects = raycaster.intersectObject(orb);
+                    if (intersects.length > 0 && dist < closestDist) {
+                        closestOrb = orb;
+                        closestDist = dist;
+                    }
+                }
+            }
+            
+            if (closestOrb) {
+                gameState.lookingAtOrb = closestOrb;
+                document.getElementById('orb-prompt').style.display = 'block';
+            } else {
+                gameState.lookingAtOrb = null;
+                document.getElementById('orb-prompt').style.display = 'none';
+            }
+        }
+
+        function createFireTornado(startPos, direction) {
+            const tornado = new THREE.Group();
+            
+            // Create spiral tornado effect with multiple cylinders
+            for (let i = 0; i < 8; i++) {
+                const height = 1 + i * 0.5;
+                const radius = 0.5 + i * 0.3;
+                const geometry = new THREE.CylinderGeometry(radius, radius * 0.7, height, 16);
+                const material = new THREE.MeshBasicMaterial({
+                    color: 0xff4400,
+                    transparent: true,
+                    opacity: 0.6 - i * 0.05
+                });
+                const segment = new THREE.Mesh(geometry, material);
+                segment.position.y = i * 0.4;
+                segment.rotation.y = i * 0.3;
+                tornado.add(segment);
+            }
+            
+            tornado.position.copy(startPos);
+            tornado.velocity = direction.multiplyScalar(0.2);
+            tornado.lifetime = 5000; // 5 seconds
+            tornado.createdAt = Date.now();
+            tornado.rotationSpeed = 0.2;
+            tornado.affectedZombies = new Set();
+            
+            scene.add(tornado);
+            
+            // Add fire light
+            const tornadoLight = new THREE.PointLight(0xff4400, 5, 10);
+            tornadoLight.position.copy(tornado.position);
+            tornadoLight.position.y = 2;
+            scene.add(tornadoLight);
+            tornado.light = tornadoLight;
+            
+            // Add to tracking
+            if (!window.fireTornados) window.fireTornados = [];
+            window.fireTornados.push(tornado);
+        }
+
+        function updateFireTornados() {
+            if (!window.fireTornados) return;
+            
+            const now = Date.now();
+            
+            for (let i = window.fireTornados.length - 1; i >= 0; i--) {
+                const tornado = window.fireTornados[i];
+                
+                // Check lifetime
+                if (now - tornado.createdAt > tornado.lifetime) {
+                    scene.remove(tornado);
+                    if (tornado.light) scene.remove(tornado.light);
+                    window.fireTornados.splice(i, 1);
+                    continue;
+                }
+                
+                // Move tornado
+                tornado.position.add(tornado.velocity);
+                
+                // Rotate tornado
+                tornado.rotation.y += tornado.rotationSpeed;
+                
+                // Update light position
+                if (tornado.light) {
+                    tornado.light.position.copy(tornado.position);
+                    tornado.light.position.y = 2;
+                }
+                
+                // Affect zombies
+                for (let j = zombies.length - 1; j >= 0; j--) {
+                    const zombie = zombies[j];
+                    const distance = tornado.position.distanceTo(zombie.position);
+                    
+                    if (distance < 5) {
+                        // Push zombie away from tornado center
+                        const pushDir = new THREE.Vector3()
+                            .subVectors(zombie.position, tornado.position)
+                            .normalize();
+                        pushDir.y = 0;
+                        zombie.position.add(pushDir.multiplyScalar(0.3));
+                        
+                        // Set zombie on fire if not already affected
+                        if (!tornado.affectedZombies.has(zombie)) {
+                            tornado.affectedZombies.add(zombie);
+                            zombie.onFire = true;
+                            zombie.fireStartTime = now;
+                            zombie.fireDuration = 3000; // Burn for 3 seconds
+                        }
+                    }
+                }
+            }
+            
+            // Update burning zombies
+            for (let i = zombies.length - 1; i >= 0; i--) {
+                const zombie = zombies[i];
+                
+                if (zombie.onFire) {
+                    // Damage over time
+                    zombie.health -= 5; // 5 damage per frame while burning
+                    
+                    // Visual fire effect
+                    if (!zombie.fireParticle) {
+                        const fireGeometry = new THREE.SphereGeometry(0.5);
+                        const fireMaterial = new THREE.MeshBasicMaterial({ 
+                            color: 0xff4400,
+                            transparent: true,
+                            opacity: 0.7
+                        });
+                        zombie.fireParticle = new THREE.Mesh(fireGeometry, fireMaterial);
+                        zombie.fireParticle.position.copy(zombie.position);
+                        zombie.fireParticle.position.y = 1;
+                        scene.add(zombie.fireParticle);
+                    } else {
+                        zombie.fireParticle.position.copy(zombie.position);
+                        zombie.fireParticle.position.y = 1 + Math.sin(now * 0.01) * 0.2;
+                    }
+                    
+                    // Check if fire should end
+                    if (now - zombie.fireStartTime > zombie.fireDuration) {
+                        zombie.onFire = false;
+                        if (zombie.fireParticle) {
+                            scene.remove(zombie.fireParticle);
+                            zombie.fireParticle = null;
+                        }
+                    }
+                    
+                    // Check if zombie died from fire
+                    if (zombie.health <= 0) {
+                        scene.remove(zombie);
+                        if (zombie.healthBarContainer) zombie.healthBarContainer.remove();
+                        if (zombie.fireParticle) scene.remove(zombie.fireParticle);
+                        if (zombie.nameTag) zombie.nameTag.remove();
+                        zombies.splice(i, 1);
+                        
+                        const agentConfig = agentConfigs[settings.selectedAgent];
+                        gameState.score++;
+                        gameState.ultimatePoints = Math.min(
+                            agentConfig.ultimateKills,
+                            gameState.ultimatePoints + 1
+                        );
+
+                        if (zombies.length === 0) {
+                            gameState.wave++;
+                            setTimeout(() => spawnWave(), 2000);
+                        }
+                    }
+                }
+            }
+        }
+
+        function updateHUD() {
+            document.getElementById('killCount').textContent = gameState.score;
+            document.getElementById('waveCount').textContent = gameState.wave;
+            document.getElementById('healthValue').textContent = Math.max(0, Math.floor(gameState.health));
+            document.getElementById('health-bar').style.width = (gameState.health / config.playerMaxHealth * 100) + '%';
+            
+            const shieldBar = document.getElementById('shield-bar');
+            const shieldValue = document.getElementById('shieldValue');
+            if (gameState.shield > 0) {
+                shieldBar.style.width = (gameState.shield / gameState.maxShield * 100) + '%';
+                shieldValue.textContent = `+${Math.floor(gameState.shield)}`;
+            } else {
+                shieldBar.style.width = '0%';
+                shieldValue.textContent = '';
+            }
+            
+            const agentConfig = agentConfigs[settings.selectedAgent];
+            document.getElementById('ultValue').textContent = gameState.ultimatePoints;
+            document.getElementById('ultimate-bar').style.width = (gameState.ultimatePoints / agentConfig.ultimateKills * 100) + '%';
+
+            if (settings.showPing) {
+                document.getElementById('pingValue').textContent = Math.round(ping);
+            }
+
+            const now = Date.now();
+            
+            ['dash', 'fire', 'flash'].forEach((ability, index) => {
+                const abilityState = gameState.abilities[ability];
+                const element = document.getElementById(`ability${index + 1}`);
+                const cooldownDiv = element.querySelector('.ability-cooldown');
+                const timeSpan = cooldownDiv.querySelector('.cooldown-time');
+                
+                // Update charges for flash (Untiti)
+                if (ability === 'flash' && settings.selectedAgent === 'untiti') {
+                    const chargesDiv = element.querySelector('.ability-charges');
+                    if (chargesDiv) {
+                        chargesDiv.textContent = abilityState.charges;
+                    }
+                    
+                    if (abilityState.charges > 0) {
+                        element.classList.add('ready');
+                        cooldownDiv.style.height = '0%';
+                    } else {
+                        element.classList.remove('ready');
+                        const remaining = Math.max(0, abilityState.cooldownEnd - now);
+                        const total = agentConfigs[settings.selectedAgent].abilities.flash.cooldown;
+                        const percentage = (remaining / total) * 100;
+                        cooldownDiv.style.height = percentage + '%';
+                        timeSpan.textContent = Math.ceil(remaining / 1000);
+                        
+                        if (remaining === 0) {
+                            abilityState.ready = true;
+                            abilityState.charges = abilityState.maxCharges;
+                        }
+                    }
+                } else {
+                    if (abilityState.ready) {
+                        element.classList.add('ready');
+                        cooldownDiv.style.height = '0%';
+                    } else {
+                        element.classList.remove('ready');
+                        const cooldownKey = ability === 'dash' ? 'dash' : ability === 'fire' ? 'fire' : 'invisibility';
+                        const cooldownTime = agentConfigs[settings.selectedAgent].abilities[cooldownKey]?.cooldown || 
+                                           agentConfigs[settings.selectedAgent].abilities.fire.cooldown;
+                        const remaining = Math.max(0, abilityState.cooldownEnd - now);
+                        const percentage = (remaining / cooldownTime) * 100;
+                        cooldownDiv.style.height = percentage + '%';
+                        timeSpan.textContent = Math.ceil(remaining / 1000);
+                        
+                        if (remaining === 0) {
+                            abilityState.ready = true;
+                        }
+                    }
+                }
+            });
+
+            const ultElement = document.getElementById('ultimate');
+            const ultCooldown = ultElement.querySelector('.ability-cooldown');
+            
+            if (gameState.ultimatePoints >= agentConfig.ultimateKills && !gameState.isUltimateActive) {
+                gameState.abilities.ultimate.ready = true;
+                ultElement.classList.add('ready');
+                ultCooldown.style.height = '0%';
+            } else {
+                ultElement.classList.remove('ready');
+                if (gameState.isUltimateActive) {
+                    const remaining = Math.max(0, gameState.abilities.ultimate.activeEnd - now);
+                    const total = agentConfig.abilities.ultimate.duration;
+                    const percentage = (remaining / total) * 100;
+                    ultCooldown.style.height = (100 - percentage) + '%';
+                    ultCooldown.querySelector('.cooldown-time').textContent = Math.ceil(remaining / 1000) + 's';
+                } else {
+                    ultCooldown.style.height = '100%';
+                }
+            }
+            
+            // Update health bars for zombies
+            zombies.forEach(zombie => {
+                if (zombie.healthBarContainer) {
+                    const distance = camera.position.distanceTo(zombie.position);
+                    
+                    // Only show health bars for zombies within 50 units
+                    if (distance > 50) {
+                        zombie.healthBarContainer.style.display = 'none';
+                        if (zombie.nameTag) zombie.nameTag.style.display = 'none';
+                        return;
+                    }
+                    
+                    zombie.healthBarContainer.style.display = 'block';
+                    
+                    const vector = zombie.position.clone();
+                    vector.y += zombie.isBoss ? 5 : 2.5;
+                    vector.project(camera);
+                    
+                    // Check if zombie is behind camera
+                    if (vector.z > 1) {
+                        zombie.healthBarContainer.style.display = 'none';
+                        if (zombie.nameTag) zombie.nameTag.style.display = 'none';
+                        return;
+                    }
+                    
+                    const x = (vector.x * 0.5 + 0.5) * window.innerWidth;
+                    const y = (-(vector.y) * 0.5 + 0.5) * window.innerHeight;
+                    
+                    zombie.healthBarContainer.style.left = (x - (zombie.isBoss ? 60 : 30)) + 'px';
+                    zombie.healthBarContainer.style.top = y + 'px';
+                    
+                    const healthPercent = (zombie.health / zombie.maxHealth) * 100;
+                    zombie.healthBarElement.style.width = healthPercent + '%';
+                    
+                    if (!zombie.healthBarContainer.parentElement) {
+                        document.body.appendChild(zombie.healthBarContainer);
+                    }
+                    
+                    // Update boss name tag
+                    if (zombie.nameTag) {
+                        zombie.nameTag.style.display = 'block';
+                        zombie.nameTag.style.left = (x - 60) + 'px';
+                        zombie.nameTag.style.top = (y - 30) + 'px';
+                        if (!zombie.nameTag.parentElement) {
+                            document.body.appendChild(zombie.nameTag);
+                        }
+                    }
+                }
+            });
+        }
+
+        function update() {
+            if (!gameRunning || gamePaused) return;
+
+            gameState.isMoving = keys['w'] || keys['s'] || keys['a'] || keys['d'];
+
+            const agentConfig = agentConfigs[settings.selectedAgent];
+            const moveSpeed = gameState.isUltimateActive 
+                ? config.playerSpeed * config.abilities[agentConfig.abilities.ultimate.type].speedMultiplier
+                : gameState.isInvisible && Date.now() < gameState.abilities.invisibility.activeEnd
+                    ? config.playerSpeed * config.abilities.invisibility.speedMultiplier
+                    : config.playerSpeed;
+
+            const forward = new THREE.Vector3(0, 0, -1);
+            const right = new THREE.Vector3(1, 0, 0);
+            
+            forward.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+            right.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+
+            const playerVelocity = new THREE.Vector3();
+
+            if (keys['w']) playerVelocity.add(forward);
+            if (keys['s']) playerVelocity.sub(forward);
+            if (keys['a']) playerVelocity.sub(right);
+            if (keys['d']) playerVelocity.add(right);
+
+            if (playerVelocity.length() > 0) {
+                playerVelocity.normalize().multiplyScalar(moveSpeed);
+                
+                // Check collision before moving
+                const newPosition = camera.position.clone().add(playerVelocity);
+                if (!checkCollision(newPosition)) {
+                    camera.position.copy(newPosition);
+                }
+            }
+
+            camera.rotation.set(pitch, yaw, 0, 'YXZ');
+
+            // Jump physics
+            if (!gameState.isOnGround || gameState.isJumping) {
+                gameState.verticalVelocity -= config.gravity;
+                camera.position.y += gameState.verticalVelocity;
+                
+                // Check ground collision
+                if (camera.position.y <= 1.6) {
+                    camera.position.y = 1.6;
+                    gameState.verticalVelocity = 0;
+                    gameState.isOnGround = true;
+                    gameState.isJumping = false;
+                }
+            }
+
+            // Check orb look-at for Bip
+            checkOrbLookAt();
+
+            // Update bullets
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const bullet = bullets[i];
+                bullet.position.add(bullet.velocity);
+                bullet.life--;
+                
+                // Update light if exists
+                if (bullet.light) {
+                    bullet.light.position.copy(bullet.position);
+                }
+                
+                // Check toxic ball hitting player
+                if (bullet.isToxic) {
+                    if (bullet.position.distanceTo(camera.position) < 1.5) {
+                        if (!gameState.isInvulnerable) {
+                            if (gameState.shield > 0) {
+                                gameState.shield = Math.max(0, gameState.shield - 20);
+                            } else {
+                                gameState.health -= 20;
+                                gameState.lastDamageTime = Date.now();
+                            }
+                        }
+                        scene.remove(bullet);
+                        if (bullet.light) scene.remove(bullet.light);
+                        bullets.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                if (bullet.life <= 0) {
+                    scene.remove(bullet);
+                    if (bullet.light) scene.remove(bullet.light);
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                for (let j = zombies.length - 1; j >= 0; j--) {
+                    const zombie = zombies[j];
+                    if (bullet.position.distanceTo(zombie.position) < 1) {
+                        let damage = 50;
+                        
+                        // Check for one-hit kill
+                        if (bullet.isOneHit) {
+                            damage = 999999; // Instant kill
+                        } else if (bullet.isBurning) {
+                            damage *= config.abilities.burningBullets.damageMultiplier;
+                        } else if (bullet.isUltimateBullet && bullet.agent === 'untiti') {
+                            damage *= 2; // Untiti's ultimate does double damage
+                        }
+                        
+                        zombie.health -= damage;
+                        
+                        if (zombie.health <= 0) {
+                            scene.remove(zombie);
+                            if (zombie.healthBarContainer) zombie.healthBarContainer.remove();
+                            if (zombie.nameTag) zombie.nameTag.remove();
+                            zombies.splice(j, 1);
+                            gameState.score++;
+                            gameState.ultimatePoints = Math.min(
+                                agentConfig.ultimateKills,
+                                gameState.ultimatePoints + 1
+                            );
+
+                            if (gameState.isUltimateActive && settings.selectedAgent === 'bip') {
+                                createOrb(zombie.position);
+                            }
+
+                            if (zombies.length === 0) {
+                                gameState.wave++;
+                                setTimeout(() => spawnWave(), 2000);
+                            }
+                        }
+
+                        scene.remove(bullet);
+                        bullets.splice(i, 1);
+                        break;
+                    }
+                }
+            }
+
+            // Update zombies
+            const now = Date.now();
+            for (let i = zombies.length - 1; i >= 0; i--) {
+                const zombie = zombies[i];
+                
+                // Special handling for boss
+                if (zombie.isBoss) {
+                    updateBoss(zombie, now);
+                    continue;
+                }
+                
+                if (zombie.isBanged && now < zombie.bangEndTime) {
+                    // Move randomly when banged
+                    const randomDir = new THREE.Vector3(
+                        Math.random() - 0.5,
+                        0,
+                        Math.random() - 0.5
+                    ).normalize();
+                    zombie.position.add(randomDir.multiplyScalar(config.zombieSpeed));
+                } else {
+                    zombie.isBanged = false;
+                    
+                    // CRITICAL: Check if player is invisible RIGHT NOW
+                    // Only move if NOT invisible
+                    if (!gameState.isInvisible) {
+                        const direction = new THREE.Vector3()
+                            .subVectors(camera.position, zombie.position)
+                            .normalize();
+                        
+                        const movement = direction.multiplyScalar(config.zombieSpeed);
+                        const newPosition = zombie.position.clone().add(movement);
+                        
+                        // Check collision before moving
+                        if (!checkCollision(newPosition, 0.4)) {
+                            zombie.position.copy(newPosition);
+                        }
+                        
+                        zombie.lookAt(camera.position);
+                    }
+                    // If invisible, zombie does NOTHING - just stands there
+                }
+
+                if (zombie.position.distanceTo(camera.position) < 2) {
+                    if (now - zombie.lastAttack > 1000) {
+                        zombie.lastAttack = now;
+                        if (!gameState.isInvulnerable) {
+                            if (gameState.shield > 0) {
+                                gameState.shield = Math.max(0, gameState.shield - 10);
+                            } else {
+                                gameState.health -= 10;
+                                gameState.lastDamageTime = now;
+                            }
+                            
+                            if (gameState.health <= 0) {
+                                // Check for revive (Untiti ultimate)
+                                if (gameState.isUltimateActive && settings.selectedAgent === 'untiti' && !gameState.hasRevived) {
+                                    gameState.hasRevived = true;
+                                    gameState.health = config.playerMaxHealth;
+                                    showEffect('REVIVED!', '#ffff00');
+                                } else {
+                                    alert('Game Over! Score: ' + gameState.score);
+                                    quitToMenu();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Update fire areas
+            for (let i = fireAreas.length - 1; i >= 0; i--) {
+                const fireArea = fireAreas[i];
+                
+                if (fireArea.zombieDamageTimers) {
+                    const baseDamage = fireArea.isFireDash ? config.abilities.fireZone.damage * 3 : config.abilities.fireZone.damage;
+                    
+                    for (let j = zombies.length - 1; j >= 0; j--) {
+                        const zombie = zombies[j];
+                        const distance = new THREE.Vector2(
+                            zombie.position.x - fireArea.position.x,
+                            zombie.position.z - fireArea.position.z
+                        ).length();
+                        
+                        const radius = fireArea.isFireDash ? 2 : config.abilities.fireZone.radius;
+                        
+                        if (distance < radius) {
+                            if (!fireArea.zombieDamageTimers.has(zombie)) {
+                                fireArea.zombieDamageTimers.set(zombie, {
+                                    enteredAt: now,
+                                    lastDamage: now
+                                });
+                            }
+                            
+                            const zombieTimer = fireArea.zombieDamageTimers.get(zombie);
+                            const timeInFire = now - zombieTimer.enteredAt;
+                            
+                            if (now - zombieTimer.lastDamage >= 100) {
+                                zombie.health -= baseDamage;
+                                zombieTimer.lastDamage = now;
+                                
+                                if (timeInFire >= 500 && zombie.health > 0) {
+                                    zombie.health = 0;
+                                }
+                                
+                                if (zombie.health <= 0) {
+                                    scene.remove(zombie);
+                                    if (zombie.healthBarContainer) zombie.healthBarContainer.remove();
+                                    if (zombie.nameTag) zombie.nameTag.remove();
+                                    zombies.splice(j, 1);
+                                    gameState.score++;
+                                    gameState.ultimatePoints = Math.min(
+                                        agentConfig.ultimateKills,
+                                        gameState.ultimatePoints + 1
+                                    );
+
+                                    if (gameState.isUltimateActive && settings.selectedAgent === 'bip') {
+                                        createOrb(zombie.position);
+                                    }
+
+                                    if (zombies.length === 0) {
+                                        gameState.wave++;
+                                        setTimeout(() => spawnWave(), 2000);
+                                    }
+                                }
+                            }
+                        } else {
+                            fireArea.zombieDamageTimers.delete(zombie);
+                        }
+                    }
+                }
+
+                fireArea.rotation.y += 0.05;
+                if (fireArea.material.opacity !== undefined) {
+                    fireArea.material.opacity = 0.4 + Math.sin(Date.now() * 0.01) * 0.2;
+                }
+
+                if (now >= fireArea.endTime) {
+                    scene.remove(fireArea);
+                    if (fireArea.light) scene.remove(fireArea.light);
+                    fireAreas.splice(i, 1);
+                }
+            }
+
+            // Animate orbs
+            for (const orb of gameState.orbs) {
+                orb.rotation.y += 0.05;
+                orb.position.y = 1 + Math.sin(Date.now() * 0.003 + orb.createdAt) * 0.3;
+            }
+
+            // Update fire tornados
+            updateFireTornados();
+
+            // Health regeneration
+            if (gameState.health < config.playerMaxHealth) {
+                const timeSinceLastDamage = now - gameState.lastDamageTime;
+                if (timeSinceLastDamage >= gameState.healthRegenDelay) {
+                    gameState.health = Math.min(
+                        config.playerMaxHealth,
+                        gameState.health + gameState.healthRegenRate / 60
+                    );
+                }
+            }
+
+            updateHUD();
+        }
+
+        function animate() {
+            if (!gameRunning) return;
+            
+            const currentTime = performance.now();
+            
+            if (settings.fpsLimit > 0) {
+                const targetFrameTime = 1000 / settings.fpsLimit;
+                const elapsed = currentTime - lastFrameTime;
+                
+                if (elapsed < targetFrameTime) {
+                    requestAnimationFrame(animate);
+                    return;
+                }
+                
+                lastFrameTime = currentTime - (elapsed % targetFrameTime);
+            }
+            
+            frameCount++;
+            if (currentTime - lastFrameTime >= 1000) {
+                fps = frameCount;
+                frameCount = 0;
+                ping = Math.random() * 10 + 15;
+            }
+            
+            requestAnimationFrame(animate);
+            update();
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        loadSettings();
+    </script>
+</body>
+</html>
